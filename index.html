@@ -45,10 +45,24 @@ td { font-size:17px; font-weight:600; }
  th,td { padding:11px 9px; font-size:15px; }
  .result { grid-template-columns:1fr 1fr; }
 }
+
+.module-switch{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.module-switch button{flex:1;min-width:180px}
+.module-switch button.active{background:#1d4ed8;color:#fff}
+.poem-settings{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.poem-text{font-family:Georgia,'Times New Roman',serif;font-size:clamp(18px,2.6vw,22px);line-height:1.8;white-space:pre-line;text-align:center;padding:22px 10px;margin:18px 0;background:#fbfaf6;border:1px solid #e8e1d4;border-radius:14px}
+.poem-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.status-message{padding:12px 14px;background:#eff6ff;border-radius:10px;color:#1e40af;line-height:1.5;margin:14px 0}
+.source-note{font-size:13px;color:var(--muted);margin-top:16px;line-height:1.5}
+@media(max-width:560px){.poem-settings{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main>
+  <div class="module-switch">
+    <button id="wordsTab" class="active" type="button">Тренажёр ассоциаций</button>
+    <button id="poemTab" class="secondary" type="button">Учить «Евгения Онегина»</button>
+  </div>
   <section class="card" id="setup">
     <h1>Тренажёр ассоциативной памяти</h1>
     <p class="sub">Запоминай пары слов, а затем восстанавливай их по памяти. Каждая тренировка создаёт новый случайный набор.</p>
@@ -110,6 +124,46 @@ td { font-size:17px; font-weight:600; }
     <table><thead><tr><th>Первое слово</th><th>Правильная пара</th><th>Твой ответ</th></tr></thead><tbody id="reviewBody"></tbody></table>
     <div class="actions"><button id="againBtn">Новая тренировка</button></div>
   </section>
+
+  <section class="card hidden" id="poemSetup">
+    <h1>Евгений Онегин · тренировка памяти</h1>
+    <p class="sub">Каждый день повторяй последнюю изученную строфу, затем переходи к следующей. Можно начать с любой главы и выбрать позицию внутри неё.</p>
+    <div class="poem-settings">
+      <div>
+        <label for="poemChapter">Глава</label>
+        <select id="poemChapter">
+          <option value="1">Глава I</option><option value="2">Глава II</option><option value="3">Глава III</option><option value="4">Глава IV</option><option value="5">Глава V</option><option value="6">Глава VI</option><option value="7">Глава VII</option><option value="8">Глава VIII</option>
+        </select>
+      </div>
+      <div>
+        <label for="poemPercent">Точка старта от начала главы</label>
+        <select id="poemPercent">
+          <option value="0">С начала главы · 0%</option><option value="20">20%</option><option value="40">40%</option><option value="60">60%</option><option value="80">80%</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="poemStartBtn">Начать с выбранной позиции</button>
+      <button class="secondary" id="poemResumeBtn">Продолжить по плану</button>
+    </div>
+    <p class="note" id="poemSavedInfo" style="margin-top:16px">Прогресс сохраняется в этом браузере на этом устройстве.</p>
+    <p class="source-note">Текст загружается из Викитеки (издание: Полное собрание сочинений, 1977). Для загрузки текста требуется интернет. <a href="https://ru.wikisource.org/wiki/Евгений_Онегин_(Пушкин)/ПСС_1977_(СО)" target="_blank" rel="noopener">Источник текста</a>.</p>
+  </section>
+
+  <section class="card hidden" id="poemStudy">
+    <div class="poem-meta">
+      <span class="pill" id="poemChapterLabel">Глава I</span>
+      <span class="pill" id="poemStanzaLabel">Строфа I</span>
+    </div>
+    <div class="status-message" id="poemDailyHint"></div>
+    <div class="poem-text" id="poemStanzaText"></div>
+    <p class="note" id="poemProgressLine"></p>
+    <div class="actions">
+      <button id="poemNextBtn">Повторил — следующая строфа</button>
+      <button class="secondary" id="poemBackBtn">К выбору главы</button>
+    </div>
+  </section>
+
 </main>
 <script>
 const WORDS = [
@@ -191,6 +245,109 @@ $("answerBtn").addEventListener("click",()=>submitAnswer(false));
 $("skipBtn").addEventListener("click",()=>submitAnswer(true));
 $("answer").addEventListener("keydown",e=>{if(e.key==="Enter")submitAnswer(false);});
 $("againBtn").addEventListener("click",()=>{clearInterval(timerId);show("setup");});
+
+
+// Модуль заучивания «Евгения Онегина»
+const POEM_STORAGE_KEY = 'memoryTrainer.onegin.progress.v1';
+const CHAPTER_TITLES = ['первая','вторая','третья','четвёртая','пятая','шестая','седьмая','восьмая'];
+let poemStanzas = [], poemChapterNumber = 1, poemIndex = 0, poemProgress = null;
+const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function readPoemProgress(){ try{return JSON.parse(localStorage.getItem(POEM_STORAGE_KEY)||'null')}catch(e){return null} }
+function savePoemProgress(){
+  poemProgress={chapter:poemChapterNumber,index:poemIndex,date:todayISO(),percent:Number($('poemPercent').value)};
+  localStorage.setItem(POEM_STORAGE_KEY,JSON.stringify(poemProgress));
+  updatePoemSavedInfo();
+}
+function updatePoemSavedInfo(){
+  const p=readPoemProgress();
+  $('poemResumeBtn').disabled=!p;
+  $('poemSavedInfo').textContent=p?`Последняя позиция: глава ${p.chapter}, строфа ${p.index+1}. Последняя тренировка: ${p.date}. Прогресс хранится в этом браузере.`:'Пока нет сохранённого прогресса. Выбери главу и начальную позицию.';
+}
+function roman(n){const vals=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let out='';for(const [v,s] of vals){while(n>=v){out+=s;n-=v}}return out||'?'}
+function romanToInt(s){const map={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};let n=0;for(let i=0;i<s.length;i++){const a=map[s[i]]||0,b=map[s[i+1]]||0;n+=a<b?-a:a}return n}
+function parseChapterHTML(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const root=doc.querySelector('.mw-parser-output');
+  if(!root) throw new Error('Не удалось разобрать страницу с текстом.');
+  let text=root.innerText||root.textContent||'';
+  text=text.replace(/\u00a0/g,' ').replace(/\r/g,'');
+  const lines=text.split('\n').map(x=>x.trim()).filter(Boolean);
+  const chapterHeading=/^Глава\s+(первая|вторая|третья|четвёртая|четвертая|пятая|шестая|седьмая|восьмая)/i;
+  let start=lines.findIndex(x=>chapterHeading.test(x));
+  if(start<0) start=0;
+  const out=[];let currentNo=null,current=[];
+  const flush=()=>{const body=current.join('\n').trim();if(currentNo!==null&&body.length>80&&!/^\.*$/.test(body))out.push({number:currentNo,text:body});current=[];};
+  for(let i=start+1;i<lines.length;i++){
+    const line=lines[i].replace(/[.．]+$/,'').trim();
+    if(/^[IVXLCDM]+$/.test(line)){
+      flush();currentNo=romanToInt(line);continue;
+    }
+    if(currentNo!==null){
+      if(/^Примечания$|^Комментарии$|^Пропущенные строфы$/i.test(line)) break;
+      if(!/^\[\d+\]$/.test(line)) current.push(lines[i]);
+    }
+  }
+  flush();
+  // Удаляем повторяющиеся номера и строфы-заглушки, оставляя исходный порядок.
+  const seen=new Set();return out.filter(x=>{if(seen.has(x.number))return false;seen.add(x.number);return true;});
+}
+async function fetchChapter(chapter){
+  if(window.__oneginCache?.[chapter])return window.__oneginCache[chapter];
+  const title=`Евгений Онегин (Пушкин)/ПСС 1977 (СО)/Глава ${chapter}`;
+  const url='https://ru.wikisource.org/w/api.php?action=parse&prop=text&format=json&origin=*&page='+encodeURIComponent(title);
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Викитека не ответила. Попробуй ещё раз.');
+  const data=await response.json();
+  if(data.error||!data.parse?.text?.['*'])throw new Error('Не удалось загрузить выбранную главу.');
+  const parsed=parseChapterHTML(data.parse.text['*']);
+  if(!parsed.length)throw new Error('Не удалось распознать строфы этой главы.');
+  window.__oneginCache=window.__oneginCache||{};window.__oneginCache[chapter]=parsed;return parsed;
+}
+function setPoemView(){
+  ['setup','memorize','recall','results','poemSetup','poemStudy'].forEach(id=>$(id).classList.add('hidden'));
+  $('poemStudy').classList.remove('hidden');
+}
+async function beginPoemAt(chapter,percent){
+  $('poemStartBtn').disabled=true;$('poemResumeBtn').disabled=true;
+  $('poemSavedInfo').textContent='Загружаю текст главы из Викитеки…';
+  try{
+    poemChapterNumber=chapter;poemStanzas=await fetchChapter(chapter);
+    poemIndex=Math.min(poemStanzas.length-1,Math.floor((poemStanzas.length-1)*percent/100));
+    savePoemProgress();renderPoemStanza(false);
+    $('poemSetup').classList.add('hidden');setPoemView();
+  }catch(e){$('poemSavedInfo').textContent=e.message+' Проверь подключение к интернету.';}
+  finally{$('poemStartBtn').disabled=false;updatePoemSavedInfo();}
+}
+async function resumePoem(){
+  const p=readPoemProgress();if(!p)return;
+  $('poemResumeBtn').disabled=true;$('poemSavedInfo').textContent='Восстанавливаю последнюю позицию…';
+  try{
+    poemChapterNumber=p.chapter;poemStanzas=await fetchChapter(p.chapter);poemIndex=Math.min(p.index,poemStanzas.length-1);
+    renderPoemStanza(p.date!==todayISO());$('poemSetup').classList.add('hidden');setPoemView();
+  }catch(e){$('poemSavedInfo').textContent=e.message+' Проверь подключение к интернету.';}
+  finally{$('poemResumeBtn').disabled=false;updatePoemSavedInfo();}
+}
+function renderPoemStanza(isReview){
+  const stanza=poemStanzas[poemIndex];
+  $('poemChapterLabel').textContent=`Глава ${roman(poemChapterNumber)}`;
+  $('poemStanzaLabel').textContent=`Строфа ${roman(stanza.number)}`;
+  $('poemStanzaText').textContent=stanza.text;
+  $('poemProgressLine').textContent=`Строфа ${poemIndex+1} из ${poemStanzas.length} доступных в этой главе`;
+  const p=readPoemProgress();
+  if(isReview){$('poemDailyHint').textContent=`Это строфа, которую ты изучал в прошлый раз (${p?.date||'предыдущая тренировка'}). Повтори её, затем нажми кнопку ниже — перейдём к следующей.`;}
+  else if(p&&p.date===todayISO()&&p.chapter===poemChapterNumber&&p.index===poemIndex){$('poemDailyHint').textContent='Твоя текущая строфа на сегодня. Запомни её; после повторения нажми кнопку, чтобы перейти дальше.';}
+  else{$('poemDailyHint').textContent='Новая строфа для изучения. Старайся запомнить её целиком; завтра она появится первой для повторения.';}
+  $('poemNextBtn').disabled=poemIndex>=poemStanzas.length-1;
+  $('poemNextBtn').textContent=poemIndex>=poemStanzas.length-1?'Последняя доступная строфа главы':'Повторил — следующая строфа';
+}
+$('wordsTab').addEventListener('click',()=>{ $('poemSetup').classList.add('hidden');$('poemStudy').classList.add('hidden');$('wordsTab').classList.add('active');$('poemTab').classList.remove('active');show('setup');});
+$('poemTab').addEventListener('click',()=>{['setup','memorize','recall','results','poemStudy'].forEach(id=>$(id).classList.add('hidden'));$('poemSetup').classList.remove('hidden');$('wordsTab').classList.remove('active');$('poemTab').classList.add('active');updatePoemSavedInfo();});
+$('poemStartBtn').addEventListener('click',()=>beginPoemAt(Number($('poemChapter').value),Number($('poemPercent').value)));
+$('poemResumeBtn').addEventListener('click',resumePoem);
+$('poemNextBtn').addEventListener('click',()=>{if(poemIndex<poemStanzas.length-1){poemIndex++;savePoemProgress();renderPoemStanza(false);}});
+$('poemBackBtn').addEventListener('click',()=>{$('poemStudy').classList.add('hidden');$('poemSetup').classList.remove('hidden');updatePoemSavedInfo();});
+updatePoemSavedInfo();
+
 </script>
 </body>
 </html>
