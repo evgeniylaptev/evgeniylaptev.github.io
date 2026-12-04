@@ -450,6 +450,7 @@ loadVocab();renderVocabList();
 
 // Модуль заучивания «Евгения Онегина»
 const POEM_STORAGE_KEY = 'memoryTrainer.onegin.progress.v1';
+const POEM_PROGRESS_KEY = 'memoryTrainer.poems.progress.v1';
 const CHAPTER_TITLES = ['первая','вторая','третья','четвёртая','пятая','шестая','седьмая','восьмая'];
 const POEM_RECENT_KEY='memoryTrainer.poems.recent.v1';
 const POEM_COLLECTION=[
@@ -523,23 +524,36 @@ function rememberPoem(id){let r=[];try{r=JSON.parse(localStorage.getItem(POEM_RE
 function updatePoemSelectionUI(){
   const item=getSelectedPoem(),isOnegin=item.id==='onegin';
   $('oneginOptions').classList.toggle('hidden',!isOnegin);
-  $('poemResumeBtn').classList.toggle('hidden',!isOnegin);
+  $('poemResumeBtn').classList.toggle('hidden',!readPoemProgress(item.id));
   $('collectionDescription').classList.toggle('hidden',isOnegin);
   $('collectionDescription').textContent=item.description||`Автор: ${item.author}. Текст загружается из Викитеки.`;
   $('poemStartBtn').textContent=isOnegin?'Начать с выбранной позиции':'Начать заучивание';
+  $('poemResumeBtn').textContent='Продолжить с места остановки';
   $('poemSourceNote').innerHTML=isOnegin?'Текст «Евгения Онегина» загружается из Викитеки (издание: Полное собрание сочинений, 1977). Для загрузки требуется интернет.':'Тексты коллекции загружаются из Викитеки. Если произведение не найдено по указанному названию, сообщи мне — уточним источник.';
   updatePoemSavedInfo();
 }
-function readPoemProgress(){ try{return JSON.parse(localStorage.getItem(POEM_STORAGE_KEY)||'null')}catch(e){return null} }
+function readAllPoemProgress(){
+  try{
+    const all=JSON.parse(localStorage.getItem(POEM_PROGRESS_KEY)||'{}');
+    if(!all.onegin){const legacy=JSON.parse(localStorage.getItem(POEM_STORAGE_KEY)||'null');if(legacy)all.onegin=legacy;}
+    return all&&typeof all==='object'?all:{};
+  }catch(e){return {}}
+}
+function readPoemProgress(id=getSelectedPoem().id){return readAllPoemProgress()[id]||null}
 function savePoemProgress(){
+  const id=getSelectedPoem().id;
   poemProgress={chapter:poemChapterNumber,index:poemIndex,date:todayISO(),percent:Number($('poemPercent').value)};
-  localStorage.setItem(POEM_STORAGE_KEY,JSON.stringify(poemProgress));
+  const all=readAllPoemProgress();all[id]=poemProgress;localStorage.setItem(POEM_PROGRESS_KEY,JSON.stringify(all));
+  if(id==='onegin')localStorage.setItem(POEM_STORAGE_KEY,JSON.stringify(poemProgress));
   updatePoemSavedInfo();
 }
 function updatePoemSavedInfo(){
-  const p=readPoemProgress();
-  $('poemResumeBtn').disabled=!p||getSelectedPoem().id!=='onegin';
-  $('poemSavedInfo').textContent=p?`Последняя позиция: глава ${p.chapter}, строфа ${p.index+1}. Последняя тренировка: ${p.date}. Прогресс хранится в этом браузере.`:'Пока нет сохранённого прогресса. Выбери главу и начальную позицию.';
+  const item=getSelectedPoem(),p=readPoemProgress(item.id);
+  $('poemResumeBtn').disabled=!p;$('poemResumeBtn').classList.toggle('hidden',!p);
+  if(p){
+    const place=item.id==='onegin'?'глава '+roman(p.chapter)+', строфа '+(p.index+1):'фрагмент '+(p.index+1);
+    $('poemSavedInfo').textContent='Ты остановился: '+place+'. Последнее занятие: '+p.date+'. Нажми «Продолжить с места остановки», чтобы вернуться сюда.';
+  }else $('poemSavedInfo').textContent='Для этого произведения пока нет сохранённой позиции. После начала заучивания место будет сохраняться автоматически.';
 }
 function roman(n){const vals=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let out='';for(const [v,s] of vals){while(n>=v){out+=s;n-=v}}return out||'?'}
 function romanToInt(s){const map={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};let n=0;for(let i=0;i<s.length;i++){const a=map[s[i]]||0,b=map[s[i+1]]||0;n+=a<b?-a:a}return n}
@@ -618,28 +632,21 @@ function setPoemView(){
   $('poemStudy').classList.remove('hidden');
 }
 async function beginPoemAt(chapter,percent){
-  const item=getSelectedPoem();
-  $('poemStartBtn').disabled=true;$('poemResumeBtn').disabled=true;
-  $('poemSavedInfo').textContent='Загружаю текст из Викитеки…';
+  const item=getSelectedPoem();$('poemStartBtn').disabled=true;$('poemResumeBtn').disabled=true;$('poemSavedInfo').textContent='Загружаю текст из Викитеки…';
   try{
-    if(item.id==='onegin'){
-      poemChapterNumber=chapter;poemStanzas=await fetchChapter(chapter);
-      poemIndex=Math.min(poemStanzas.length-1,Math.floor((poemStanzas.length-1)*percent/100));
-    }else{
-      poemStanzas=await fetchCollectionPoem(item);poemChapterNumber=0;poemIndex=0;
-    }
-    rememberPoem(item.id);populatePoemSelect();$('poemSelect').value=item.id;
-    renderPoemStanza(false);
-    $('poemSetup').classList.add('hidden');setPoemView();
+    if(item.id==='onegin'){poemChapterNumber=chapter;poemStanzas=await fetchChapter(chapter);poemIndex=Math.min(poemStanzas.length-1,Math.floor((poemStanzas.length-1)*percent/100));}
+    else{poemStanzas=await fetchCollectionPoem(item);poemChapterNumber=0;poemIndex=0;}
+    rememberPoem(item.id);populatePoemSelect();$('poemSelect').value=item.id;savePoemProgress();renderPoemStanza(false);$('poemSetup').classList.add('hidden');setPoemView();
   }catch(e){$('poemSavedInfo').textContent=e.message+' Проверь подключение к интернету.';}
   finally{$('poemStartBtn').disabled=false;updatePoemSavedInfo();}
 }
 async function resumePoem(){
-  const p=readPoemProgress();if(!p)return;
+  const item=getSelectedPoem(),p=readPoemProgress(item.id);if(!p)return;
   $('poemResumeBtn').disabled=true;$('poemSavedInfo').textContent='Восстанавливаю последнюю позицию…';
   try{
-    poemChapterNumber=p.chapter;poemStanzas=await fetchChapter(p.chapter);poemIndex=Math.min(p.index,poemStanzas.length-1);
-    renderPoemStanza(p.date!==todayISO());$('poemSetup').classList.add('hidden');setPoemView();
+    if(item.id==='onegin'){poemChapterNumber=p.chapter;poemStanzas=await fetchChapter(p.chapter);}
+    else{poemChapterNumber=0;poemStanzas=await fetchCollectionPoem(item);}
+    poemIndex=Math.min(p.index,poemStanzas.length-1);renderPoemStanza(true);$('poemSetup').classList.add('hidden');setPoemView();
   }catch(e){$('poemSavedInfo').textContent=e.message+' Проверь подключение к интернету.';}
   finally{$('poemResumeBtn').disabled=false;updatePoemSavedInfo();}
 }
@@ -670,8 +677,8 @@ $("vocabTab").addEventListener("click",()=>{activateTab("vocabTab");show("vocabS
 $('poemSelect').addEventListener('change',updatePoemSelectionUI);
 $('poemStartBtn').addEventListener('click',()=>beginPoemAt(Number($('poemChapter').value),Number($('poemPercent').value)));
 $('poemResumeBtn').addEventListener('click',resumePoem);
-$('poemPrevBtn').addEventListener('click',()=>{if(poemIndex>0){poemIndex--;if(getSelectedPoem().id==='onegin')savePoemProgress();renderPoemStanza(false);}});
-$('poemNextBtn').addEventListener('click',()=>{if(poemIndex<poemStanzas.length-1){poemIndex++;if(getSelectedPoem().id==='onegin')savePoemProgress();renderPoemStanza(false);}});
+$('poemPrevBtn').addEventListener('click',()=>{if(poemIndex>0){poemIndex--;savePoemProgress();renderPoemStanza(false);}});
+$('poemNextBtn').addEventListener('click',()=>{if(poemIndex<poemStanzas.length-1){poemIndex++;savePoemProgress();renderPoemStanza(false);}});
 $('poemBackBtn').addEventListener('click',()=>{$('poemStudy').classList.add('hidden');$('poemSetup').classList.remove('hidden');updatePoemSavedInfo();});
 populatePoemSelect();
 updatePoemSavedInfo();
