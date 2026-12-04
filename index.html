@@ -249,7 +249,7 @@ td { font-size:17px; font-weight:600; }
       <button class="secondary" id="poemResumeBtn">Продолжить по плану</button>
     </div>
     <p class="note" id="poemSavedInfo" style="margin-top:16px">Прогресс сохраняется в этом браузере на этом устройстве.</p>
-    <p class="source-note" id="poemSourceNote">Текст «Евгения Онегина» загружается из Викитеки (издание: Полное собрание сочинений, 1977). Для загрузки требуется интернет.</p>
+    <p class="source-note" id="poemSourceNote">Источник: Фундаментальная электронная библиотека «Русская литература и фольклор» — Пушкин А. С., Полное собрание сочинений в 16 томах, том 6 «Евгений Онегин», 1937; редактор тома Б. В. Томашевский. Загружается основной академический текст, без раздела черновиков и вариантов. Для загрузки требуется интернет.</p>
   </section>
 
   <section class="card hidden" id="poemStudy">
@@ -557,42 +557,49 @@ function updatePoemSavedInfo(){
 }
 function roman(n){const vals=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let out='';for(const [v,s] of vals){while(n>=v){out+=s;n-=v}}return out||'?'}
 function romanToInt(s){const map={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};let n=0;for(let i=0;i<s.length;i++){const a=map[s[i]]||0,b=map[s[i+1]]||0;n+=a<b?-a:a}return n}
-function parseChapterHTML(html){
+function parseChapterHTML(html,chapter){
   const doc=new DOMParser().parseFromString(html,'text/html');
-  const root=doc.querySelector('.mw-parser-output');
-  if(!root) throw new Error('Не удалось разобрать страницу с текстом.');
+  const root=doc.querySelector('.mw-parser-output')||doc.querySelector('main')||doc.body;
+  if(!root)throw new Error('Не удалось разобрать академический текст.');
   let text=root.innerText||root.textContent||'';
-  text=text.replace(/\u00a0/g,' ').replace(/\r/g,'');
+  text=text.replace(/\u00a0/g,' ').replace(/\r/g,'').replace(/【[^】]*】/g,'');
   const lines=text.split('\n').map(x=>x.trim()).filter(Boolean);
-  const chapterHeading=/^Глава\s+(первая|вторая|третья|четвёртая|четвертая|пятая|шестая|седьмая|восьмая)/i;
-  let start=lines.findIndex(x=>chapterHeading.test(x));
-  if(start<0) start=0;
-  const out=[];let currentNo=null,current=[];
-  const flush=()=>{const body=current.join('\n').trim();if(currentNo!==null&&body.length>80&&!/^\.*$/.test(body))out.push({number:currentNo,text:body});current=[];};
+  const names=['ПЕРВАЯ','ВТОРАЯ','ТРЕТЬЯ','ЧЕТВЁРТАЯ','ПЯТАЯ','ШЕСТАЯ','СЕДЬМАЯ','ВОСЬМАЯ'];
+  const heading=new RegExp('^ГЛАВА\\s+'+names[chapter-1]+'\\b','i');
+  const nextHeading=/^ГЛАВА\\s+(?:ПЕРВАЯ|ВТОРАЯ|ТРЕТЬЯ|ЧЕТВЁРТАЯ|ЧЕТВЕРТАЯ|ПЯТАЯ|ШЕСТАЯ|СЕДЬМАЯ|ВОСЬМАЯ)\\b/i;
+  const start=lines.findIndex(x=>heading.test(x));
+  if(start<0)throw new Error('В академическом источнике не найдена глава '+chapter+'.');
+  const chapterLines=[];
   for(let i=start+1;i<lines.length;i++){
-    const line=lines[i].replace(/[.．]+$/,'').trim();
-    if(/^[IVXLCDM]+$/.test(line)){
-      flush();currentNo=romanToInt(line);continue;
+    if(nextHeading.test(lines[i]))break;
+    if(/^ПРИМЕЧАНИЯ|^ПРИМЕЧАНИЕ|^ОТРЫВКИ ИЗ ПУТЕШЕСТВИЯ/i.test(lines[i]))break;
+    if(/^[-–—]?\\s*\\d+\\s*[-–—]?$/.test(lines[i]))continue;
+    chapterLines.push(lines[i]);
+  }
+  const out=[];let currentNo=null,current=[];
+  const flush=()=>{const body=current.join('\\n').trim();if(currentNo!==null&&body.length>80&&!/^[.\\s]+$/.test(body))out.push({number:currentNo,text:body});current=[];};
+  for(const raw of chapterLines){
+    const line=raw.replace(/[.．]+$/,'').trim();
+    const labels=line.match(/^(?:[IVXLCDM]+)(?:\\s+[IVXLCDM]+)*$/);
+    if(labels){
+      flush();
+      for(const token of line.split(/\\s+/)){const n=romanToInt(token);if(n>0)currentNo=n;}
+      continue;
     }
-    if(currentNo!==null){
-      if(/^Примечания$|^Комментарии$|^Пропущенные строфы$/i.test(line)) break;
-      if(!/^\[\d+\]$/.test(line)) current.push(lines[i]);
-    }
+    if(currentNo!==null&&!/^\\[\\d+\\]$/.test(line))current.push(line);
   }
   flush();
-  // Удаляем повторяющиеся номера и строфы-заглушки, оставляя исходный порядок.
-  const seen=new Set();return out.filter(x=>{if(seen.has(x.number))return false;seen.add(x.number);return true;});
+  const seen=new Set();
+  return out.filter(x=>{if(seen.has(x.number))return false;seen.add(x.number);return true;});
 }
 async function fetchChapter(chapter){
   if(window.__oneginCache?.[chapter])return window.__oneginCache[chapter];
-  const title=`Евгений Онегин (Пушкин)/ПСС 1977 (СО)/Глава ${chapter}`;
-  const url='https://ru.wikisource.org/w/api.php?action=parse&prop=text&format=json&origin=*&page='+encodeURIComponent(title);
-  const response=await fetch(url);
-  if(!response.ok)throw new Error('Викитека не ответила. Попробуй ещё раз.');
-  const data=await response.json();
-  if(data.error||!data.parse?.text?.['*'])throw new Error('Не удалось загрузить выбранную главу.');
-  const parsed=parseChapterHTML(data.parse.text['*']);
-  if(!parsed.length)throw new Error('Не удалось распознать строфы этой главы.');
+  const url='https://feb-web.ru/feb/pushkin/texts/push17/vol06/y062001-.htm?cmd=p';
+  const response=await fetch(url,{mode:'cors',cache:'no-store'});
+  if(!response.ok)throw new Error('Академический источник ФЭБ временно недоступен. Попробуй ещё раз.');
+  const html=await response.text();
+  const parsed=parseChapterHTML(html,chapter);
+  if(!parsed.length)throw new Error('Не удалось распознать строфы главы в академическом тексте ФЭБ.');
   window.__oneginCache=window.__oneginCache||{};window.__oneginCache[chapter]=parsed;return parsed;
 }
 function parseGenericPoemHTML(html,item){
