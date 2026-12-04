@@ -564,9 +564,9 @@ function parseChapterHTML(html,chapter){
   let text=root.innerText||root.textContent||'';
   text=text.replace(/\u00a0/g,' ').replace(/\r/g,'').replace(/【[^】]*】/g,'');
   const lines=text.split('\n').map(x=>x.trim()).filter(Boolean);
-  const names=['ПЕРВАЯ','ВТОРАЯ','ТРЕТЬЯ','ЧЕТВЁРТАЯ','ПЯТАЯ','ШЕСТАЯ','СЕДЬМАЯ','ВОСЬМАЯ'];
+  const names=['ПЕРВАЯ','ВТОРАЯ','ТРЕТЬЯ','ЧЕТВЕРТАЯ','ПЯТАЯ','ШЕСТАЯ','СЕДЬМАЯ','ОСЬМАЯ'];
   const heading=new RegExp('^ГЛАВА\\s+'+names[chapter-1]+'\\b','i');
-  const nextHeading=/^ГЛАВА\s+(?:ПЕРВАЯ|ВТОРАЯ|ТРЕТЬЯ|ЧЕТВЁРТАЯ|ЧЕТВЕРТАЯ|ПЯТАЯ|ШЕСТАЯ|СЕДЬМАЯ|ВОСЬМАЯ)\b/i;
+  const nextHeading=/^ГЛАВА\s+(?:ПЕРВАЯ|ВТОРАЯ|ТРЕТЬЯ|ЧЕТВЁРТАЯ|ЧЕТВЕРТАЯ|ПЯТАЯ|ШЕСТАЯ|СЕДЬМАЯ|ВОСЬМАЯ|ОСЬМАЯ)\b/i;
   const start=lines.findIndex(x=>heading.test(x));
   if(start<0)throw new Error('В академическом источнике не найдена глава '+chapter+'.');
   const chapterLines=[];
