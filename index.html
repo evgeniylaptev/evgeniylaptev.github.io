@@ -566,27 +566,26 @@ function parseChapterHTML(html,chapter){
   const lines=text.split('\n').map(x=>x.trim()).filter(Boolean);
   const names=['ПЕРВАЯ','ВТОРАЯ','ТРЕТЬЯ','ЧЕТВЁРТАЯ','ПЯТАЯ','ШЕСТАЯ','СЕДЬМАЯ','ВОСЬМАЯ'];
   const heading=new RegExp('^ГЛАВА\\s+'+names[chapter-1]+'\\b','i');
-  const nextHeading=/^ГЛАВА\\s+(?:ПЕРВАЯ|ВТОРАЯ|ТРЕТЬЯ|ЧЕТВЁРТАЯ|ЧЕТВЕРТАЯ|ПЯТАЯ|ШЕСТАЯ|СЕДЬМАЯ|ВОСЬМАЯ)\\b/i;
+  const nextHeading=/^ГЛАВА\s+(?:ПЕРВАЯ|ВТОРАЯ|ТРЕТЬЯ|ЧЕТВЁРТАЯ|ЧЕТВЕРТАЯ|ПЯТАЯ|ШЕСТАЯ|СЕДЬМАЯ|ВОСЬМАЯ)\b/i;
   const start=lines.findIndex(x=>heading.test(x));
   if(start<0)throw new Error('В академическом источнике не найдена глава '+chapter+'.');
   const chapterLines=[];
   for(let i=start+1;i<lines.length;i++){
     if(nextHeading.test(lines[i]))break;
     if(/^ПРИМЕЧАНИЯ|^ПРИМЕЧАНИЕ|^ОТРЫВКИ ИЗ ПУТЕШЕСТВИЯ/i.test(lines[i]))break;
-    if(/^[-–—]?\\s*\\d+\\s*[-–—]?$/.test(lines[i]))continue;
+    if(/^[-–—]?\s*\d+\s*[-–—]?$/.test(lines[i]))continue;
     chapterLines.push(lines[i]);
   }
   const out=[];let currentNo=null,current=[];
-  const flush=()=>{const body=current.join('\\n').trim();if(currentNo!==null&&body.length>80&&!/^[.\\s]+$/.test(body))out.push({number:currentNo,text:body});current=[];};
+  const flush=()=>{const body=current.join('\n').trim();if(currentNo!==null&&body.length>80&&!/^[.\s]+$/.test(body))out.push({number:currentNo,text:body});current=[];};
   for(const raw of chapterLines){
     const line=raw.replace(/[.．]+$/,'').trim();
-    const labels=line.match(/^(?:[IVXLCDM]+)(?:\\s+[IVXLCDM]+)*$/);
-    if(labels){
+    if(/^(?:[IVXLCDM]+)(?:\s+[IVXLCDM]+)*$/.test(line)){
       flush();
-      for(const token of line.split(/\\s+/)){const n=romanToInt(token);if(n>0)currentNo=n;}
+      for(const token of line.split(/\s+/)){const n=romanToInt(token);if(n>0)currentNo=n;}
       continue;
     }
-    if(currentNo!==null&&!/^\\[\\d+\\]$/.test(line))current.push(line);
+    if(currentNo!==null&&!/^\[\d+\]$/.test(line))current.push(line);
   }
   flush();
   const seen=new Set();
