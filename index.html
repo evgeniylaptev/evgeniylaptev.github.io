@@ -62,7 +62,7 @@ td { font-size:17px; font-weight:600; }
 .module-switch button{flex:1;min-width:180px}
 .module-switch button.active{background:#1d4ed8;color:#fff}
 .poem-settings{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
-.poem-text{font-family:Georgia,'Times New Roman',serif;font-size:clamp(18px,2.6vw,22px);line-height:1.8;white-space:pre-line;text-align:center;padding:22px 10px;margin:18px 0;background:#fbfaf6;border:1px solid #e8e1d4;border-radius:14px}
+.poem-text{font-family:Georgia,'Times New Roman',serif;font-size:clamp(20px,3vw,25px);line-height:1.85;white-space:pre-line;text-align:center;padding:24px 12px;margin:18px 0;background:#fbfaf6;border:1px solid #e8e1d4;border-radius:14px}
 .poem-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .status-message{padding:12px 14px;background:#eff6ff;border-radius:10px;color:#1e40af;line-height:1.5;margin:14px 0}
 .source-note{font-size:13px;color:var(--muted);margin-top:16px;line-height:1.5}
@@ -660,7 +660,7 @@ function renderPoemStanza(isReview){
   const p=readPoemProgress();
   if(getSelectedPoem().id!=='onegin'){$('poemDailyHint').textContent='Запомни этот фрагмент. Нажми «Следующий фрагмент», когда будешь готов продолжить.';}
   else if(isReview){$('poemDailyHint').textContent=`Это строфа, которую ты изучал в прошлый раз (${p?.date||'предыдущая тренировка'}). Повтори её, затем нажми кнопку ниже — перейдём к следующей.`;}
-  else if(p&&p.date===todayISO()&&p.chapter===poemChapterNumber&&p.index===poemIndex){$('poemDailyHint').textContent='Твоя текущая строфа на сегодня. Запомни её; после повторения нажми кнопку, чтобы перейти дальше.';}
+  else if(p&&p.date===todayISO()&&p.chapter===poemChapterNumber&&p.index===poemIndex){$('poemDailyHint').textContent='';}
   else{$('poemDailyHint').textContent='Новая строфа для изучения. Старайся запомнить её целиком; завтра она появится первой для повторения.';}
   $('poemPrevBtn').disabled=poemIndex<=0;
   $('poemNextBtn').disabled=poemIndex>=poemStanzas.length-1;
