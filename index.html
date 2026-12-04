@@ -261,6 +261,7 @@ td { font-size:17px; font-weight:600; }
     <div class="poem-text" id="poemStanzaText"></div>
     <p class="note" id="poemProgressLine"></p>
     <div class="actions">
+      <button class="secondary" id="poemPrevBtn">← Предыдущая строфа</button>
       <button id="poemNextBtn">Повторил — следующая строфа</button>
       <button class="secondary" id="poemBackBtn">К выбору главы</button>
     </div>
@@ -654,6 +655,7 @@ function renderPoemStanza(isReview){
   else if(isReview){$('poemDailyHint').textContent=`Это строфа, которую ты изучал в прошлый раз (${p?.date||'предыдущая тренировка'}). Повтори её, затем нажми кнопку ниже — перейдём к следующей.`;}
   else if(p&&p.date===todayISO()&&p.chapter===poemChapterNumber&&p.index===poemIndex){$('poemDailyHint').textContent='Твоя текущая строфа на сегодня. Запомни её; после повторения нажми кнопку, чтобы перейти дальше.';}
   else{$('poemDailyHint').textContent='Новая строфа для изучения. Старайся запомнить её целиком; завтра она появится первой для повторения.';}
+  $('poemPrevBtn').disabled=poemIndex<=0;
   $('poemNextBtn').disabled=poemIndex>=poemStanzas.length-1;
   $('poemNextBtn').textContent=poemIndex>=poemStanzas.length-1?'Последний фрагмент':'Запомнил — следующий фрагмент';
 }
@@ -668,6 +670,7 @@ $("vocabTab").addEventListener("click",()=>{activateTab("vocabTab");show("vocabS
 $('poemSelect').addEventListener('change',updatePoemSelectionUI);
 $('poemStartBtn').addEventListener('click',()=>beginPoemAt(Number($('poemChapter').value),Number($('poemPercent').value)));
 $('poemResumeBtn').addEventListener('click',resumePoem);
+$('poemPrevBtn').addEventListener('click',()=>{if(poemIndex>0){poemIndex--;if(getSelectedPoem().id==='onegin')savePoemProgress();renderPoemStanza(false);}});
 $('poemNextBtn').addEventListener('click',()=>{if(poemIndex<poemStanzas.length-1){poemIndex++;if(getSelectedPoem().id==='onegin')savePoemProgress();renderPoemStanza(false);}});
 $('poemBackBtn').addEventListener('click',()=>{$('poemStudy').classList.add('hidden');$('poemSetup').classList.remove('hidden');updatePoemSavedInfo();});
 populatePoemSelect();
