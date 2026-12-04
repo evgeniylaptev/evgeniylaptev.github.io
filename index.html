@@ -587,12 +587,21 @@ async function fetchChapter(chapter){
   if(window.__oneginCache?.[chapter])return window.__oneginCache[chapter];
   const title=`Евгений Онегин (Пушкин)/ПСС 1977 (СО)/Глава ${chapter}`;
   const url='https://ru.wikisource.org/w/api.php?action=parse&prop=text&format=json&origin=*&page='+encodeURIComponent(title);
-  const response=await fetch(url);
-  if(!response.ok)throw new Error('Викитека не ответила. Попробуй ещё раз.');
-  const data=await response.json();
-  if(data.error||!data.parse?.text?.['*'])throw new Error('Не удалось загрузить выбранную главу.');
-  const parsed=parseChapterHTML(data.parse.text['*']);
-  if(!parsed.length)throw new Error('Не удалось распознать строфы этой главы.');
+  let response;
+  try{response=await fetch(url);}
+  catch(e){throw new Error('Не удалось обратиться к API Викитеки (сеть или CORS): '+(e?.message||'ошибка запроса'));}
+  if(!response.ok)throw new Error('Викитека вернула HTTP '+response.status+'.');
+  let data;
+  try{data=await response.json();}
+  catch(e){throw new Error('Викитека ответила не в формате JSON: '+(e?.message||'ошибка разбора ответа'));}
+  if(data.error){
+    const detail=data.error.info||data.error.code||'неизвестная ошибка API';
+    throw new Error('Ошибка API Викитеки: '+String(detail).slice(0,180));
+  }
+  const html=data.parse?.text?.['*'];
+  if(!html)throw new Error('API Викитеки ответил, но не вернул HTML выбранной главы.');
+  const parsed=parseChapterHTML(html);
+  if(!parsed.length)throw new Error('HTML главы получен, но парсер не нашёл ни одной строфы.');
   window.__oneginCache=window.__oneginCache||{};window.__oneginCache[chapter]=parsed;return parsed;
 }
 function parseGenericPoemHTML(html,item){
@@ -638,7 +647,7 @@ async function beginPoemAt(chapter,percent){
     else{poemStanzas=await fetchCollectionPoem(item);poemChapterNumber=0;poemIndex=0;}
     rememberPoem(item.id);populatePoemSelect();$('poemSelect').value=item.id;savePoemProgress();renderPoemStanza(false);$('poemSetup').classList.add('hidden');setPoemView();
   }catch(e){$('poemSavedInfo').textContent=e.message+' Проверь подключение к интернету.';}
-  finally{$('poemStartBtn').disabled=false;updatePoemSavedInfo();}
+  finally{$('poemStartBtn').disabled=false;}
 }
 async function resumePoem(){
   const item=getSelectedPoem(),p=readPoemProgress(item.id);if(!p)return;
@@ -646,9 +655,9 @@ async function resumePoem(){
   try{
     if(item.id==='onegin'){poemChapterNumber=p.chapter;poemStanzas=await fetchChapter(p.chapter);}
     else{poemChapterNumber=0;poemStanzas=await fetchCollectionPoem(item);}
-    poemIndex=Math.min(p.index,poemStanzas.length-1);renderPoemStanza(true);$('poemSetup').classList.add('hidden');setPoemView();
+    poemIndex=Math.min(p.index,poemStanzas.length-1);renderPoemStanza(true);updatePoemSavedInfo();$('poemSetup').classList.add('hidden');setPoemView();
   }catch(e){$('poemSavedInfo').textContent=e.message+' Проверь подключение к интернету.';}
-  finally{$('poemResumeBtn').disabled=false;updatePoemSavedInfo();}
+  finally{$('poemResumeBtn').disabled=false;}
 }
 function renderPoemStanza(isReview){
   const stanza=poemStanzas[poemIndex];
