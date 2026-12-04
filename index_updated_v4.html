@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр ассоциативной памяти</title>
+<style>
+:root { color-scheme: light; --ink:#1f2937; --muted:#64748b; --line:#dbe2ea; --accent:#2563eb; --soft:#eff6ff; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; color:var(--ink); background:#f4f7fb; }
+main { width:min(760px, calc(100% - 28px)); margin:32px auto; }
+.card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:24px; box-shadow:0 8px 28px rgba(15,23,42,.06); }
+h1 { font-size:clamp(24px,4vw,32px); margin:0 0 8px; }
+.sub { color:var(--muted); margin:0 0 24px; line-height:1.5; }
+.settings { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+label { display:block; font-weight:650; margin-bottom:8px; }
+select, input { width:100%; padding:12px 13px; border:1px solid #cbd5e1; border-radius:10px; font:inherit; background:#fff; color:var(--ink); }
+button { border:0; border-radius:11px; padding:12px 18px; background:var(--accent); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+button.secondary { background:#e8eef7; color:#243247; }
+button:disabled { opacity:.45; cursor:not-allowed; }
+.actions { display:flex; gap:10px; flex-wrap:wrap; }
+.status { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:18px 0 14px; }
+.timer { font-size:28px; font-weight:800; font-variant-numeric:tabular-nums; }
+.pill { padding:6px 10px; border-radius:999px; background:var(--soft); color:#1d4ed8; font-weight:700; font-size:13px; }
+table { width:100%; border-collapse:collapse; margin:12px 0 18px; }
+th,td { border:1px solid var(--line); padding:13px 15px; text-align:left; }
+th { background:#f8fafc; font-size:13px; color:var(--muted); }
+td { font-size:17px; font-weight:600; }
+.note { color:var(--muted); font-size:14px; line-height:1.5; }
+.hidden { display:none !important; }
+.recall-word { font-size:clamp(28px,6vw,42px); font-weight:800; text-align:center; margin:22px 0; }
+.recall-box { max-width:460px; margin:0 auto; }
+.progress { height:8px; background:#e5eaf1; border-radius:99px; overflow:hidden; margin:16px 0; }
+.progress > div { height:100%; width:0; background:#2563eb; transition:width .2s; }
+.result { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:18px 0; }
+.metric { background:#f8fafc; border:1px solid var(--line); padding:14px; border-radius:12px; text-align:center; }
+.metric strong { display:block; font-size:26px; }
+.metric span { color:var(--muted); font-size:13px; }
+.review-row.correct { background:#f0fdf4; }
+.review-row.wrong { background:#fff7ed; }
+.review-row.skipped { background:#f8fafc; }
+@media (max-width:560px) {
+ main { margin:14px auto; } .card { padding:18px; }
+ .settings { grid-template-columns:1fr; gap:12px; }
+ th,td { padding:11px 9px; font-size:15px; }
+ .result { grid-template-columns:1fr 1fr; }
+}
+.chain-list { max-width:460px; margin:14px auto 20px; display:grid; gap:7px; }
+.chain-item { display:flex; align-items:center; gap:12px; background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 13px; font-size:17px; font-weight:650; }
+.chain-number { width:30px; color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums; }
+.chain-answer-grid { display:grid; grid-template-columns:1fr; gap:9px; max-width:500px; margin:16px auto; }
+.chain-answer { display:grid; grid-template-columns:38px 1fr; align-items:center; gap:10px; }
+.chain-answer span { color:var(--muted); font-variant-numeric:tabular-nums; }
+.chain-answer input { min-width:0; }
+.chain-review { max-width:600px; margin:14px auto; }
+.chain-review td:first-child { width:48px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.chain-review .right { background:#f0fdf4; }
+.chain-review .miss { background:#fff7ed; }
+@media(max-width:560px){.chain-item{font-size:16px;padding:8px 10px}.chain-answer{grid-template-columns:32px 1fr}}
+
+.module-switch{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.module-switch button{flex:1;min-width:180px}
+.module-switch button.active{background:#1d4ed8;color:#fff}
+.poem-settings{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.poem-text{font-family:Georgia,'Times New Roman',serif;font-size:clamp(18px,2.6vw,22px);line-height:1.8;white-space:pre-line;text-align:center;padding:22px 10px;margin:18px 0;background:#fbfaf6;border:1px solid #e8e1d4;border-radius:14px}
+.poem-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.status-message{padding:12px 14px;background:#eff6ff;border-radius:10px;color:#1e40af;line-height:1.5;margin:14px 0}
+.source-note{font-size:13px;color:var(--muted);margin-top:16px;line-height:1.5}
+.vocab-word{font-size:clamp(32px,7vw,48px);font-weight:850;text-align:center;margin:30px 0 22px}
+.vocab-list{display:grid;gap:8px;margin-top:16px}.vocab-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f8fafc}.vocab-row button{padding:7px 10px;background:#fee2e2;color:#991b1b}.feedback{padding:13px;border-radius:10px;margin:14px 0;line-height:1.5}.feedback.good{background:#f0fdf4;color:#166534}.feedback.bad{background:#fff7ed;color:#9a3412}
+@media(max-width:560px){.vocab-row{grid-template-columns:1fr auto}.vocab-row span:nth-child(2){grid-column:1}.vocab-row button{grid-column:2;grid-row:1/3}}
+@media(max-width:560px){.poem-settings{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <div class="module-switch">
+    <button id="wordsTab" class="active" type="button">Тренажёр ассоциаций</button>
+    <button id="poemTab" class="secondary" type="button">Золотая коллекция стихов</button>
+    <button id="chainTab" class="secondary" type="button">Цепочка слов</button>
+    <button id="vocabTab" class="secondary" type="button">Английские слова</button>
+  </div>
+  <section class="card" id="setup">
+    <h1>Тренажёр ассоциативной памяти</h1>
+    <p class="sub">Запоминай пары слов, а затем восстанавливай их по памяти. Каждая тренировка создаёт новый случайный набор.</p>
+    <div class="settings">
+      <div>
+        <label for="pairCount">Количество пар</label>
+        <select id="pairCount">
+          <option>10</option><option>15</option><option>20</option><option>25</option>
+        </select>
+      </div>
+      <div>
+        <label for="duration">Время запоминания</label>
+        <select id="duration">
+          <option value="60">01:00</option>
+          <option value="90">01:30</option>
+          <option value="120" selected>02:00</option>
+          <option value="150">02:30</option>
+          <option value="180">03:00</option>
+        </select>
+      </div>
+    </div>
+    <button id="startBtn">Начать тренировку</button>
+    <p class="note" style="margin-top:16px">Совет: связывай два слова в одну необычную, яркую картинку. Не записывай ассоциации — попробуй удержать их в памяти. Словарь расширен до 1000 существительных из открытого словаря (<a href="https://github.com/sk4tzR/russian-words" target="_blank" rel="noopener">источник, лицензия MIT</a>).</p>
+  </section>
+
+  <section class="card hidden" id="memorize">
+    <div class="status"><span class="pill">Этап 1 · Запоминание</span><span class="timer" id="timer">02:00</span></div>
+    <p class="sub" id="memorizeHint">Запомни пары в таблице. Когда время закончится, она скроется автоматически.</p>
+    <table><thead><tr><th>Слово 1</th><th>Слово 2</th></tr></thead><tbody id="pairsBody"></tbody></table>
+    <div class="actions">
+      <button class="secondary" id="finishMemorize">Перейти к проверке</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="recall">
+    <div class="status"><span class="pill">Этап 2 · Воспроизведение</span><span class="pill" id="counter">1 из 10</span></div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="recall-box">
+      <p class="note" style="text-align:center">Вспомни слово, которое стояло рядом с:</p>
+      <div class="recall-word" id="promptWord"></div>
+      <label for="answer">Твоё воспоминание</label>
+      <input id="answer" autocomplete="off" placeholder="Введи второе слово">
+      <div class="actions" style="margin-top:14px">
+        <button id="answerBtn">Ответить</button>
+        <button class="secondary" id="skipBtn">Не помню</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="results">
+    <h1>Результат тренировки</h1>
+    <p class="sub" id="resultSummary"></p>
+    <div class="result">
+      <div class="metric"><strong id="correctCount">0</strong><span>Точно</span></div>
+      <div class="metric"><strong id="skippedCount">0</strong><span>Пропущено</span></div>
+      <div class="metric"><strong id="percentCount">0%</strong><span>Точность</span></div>
+    </div>
+    <h3>Разбор всех пар</h3>
+    <table><thead><tr><th>Первое слово</th><th>Правильная пара</th><th>Твой ответ</th></tr></thead><tbody id="reviewBody"></tbody></table>
+    <div class="actions"><button id="againBtn">Новая тренировка</button></div>
+  </section>
+
+  <section class="card hidden" id="chainSetup">
+    <h1>Цепочка слов</h1>
+    <p class="sub">Запомни 20 случайных слов именно в том порядке, в котором они показаны. Когда время закончится, список исчезнет — попробуй восстановить всю цепочку.</p>
+    <div class="settings">
+      <div>
+        <label for="chainCount">Количество слов</label>
+        <select id="chainCount"><option value="10">10</option><option value="15">15</option><option value="20" selected>20</option></select>
+      </div>
+      <div>
+        <label for="chainDuration">Время запоминания</label>
+        <select id="chainDuration">
+          <option value="60">01:00</option>
+          <option value="90">01:30</option>
+          <option value="120" selected>02:00</option>
+          <option value="150">02:30</option>
+          <option value="180">03:00</option>
+        </select>
+      </div>
+    </div>
+    <button id="chainStartBtn">Начать тренировку</button>
+    <p class="note" style="margin-top:16px">Старайся запоминать не только сами слова, но и их точную последовательность. Словарь расширен до 1000 существительных; он загружается из открытого словаря русских существительных (<a href="https://github.com/sk4tzR/russian-words" target="_blank" rel="noopener">источник, лицензия MIT</a>).</p>
+  </section>
+
+  <section class="card hidden" id="chainMemorize">
+    <div class="status"><span class="pill">Этап 1 · Запоминание</span><span class="timer" id="chainTimer">02:00</span></div>
+    <p class="sub">Запомни слова сверху вниз вместе с их номерами. По окончании времени список исчезнет автоматически.</p>
+    <div class="chain-list" id="chainList"></div>
+    <div class="actions"><button class="secondary" id="chainFinishMemorize">Перейти к проверке</button></div>
+  </section>
+
+  <section class="card hidden" id="chainRecall">
+    <div class="status"><span class="pill">Этап 2 · Воспроизведение</span><span class="pill" id="chainRecallCounter">20 слов</span></div>
+    <p class="sub">Введи слова в исходной последовательности. Номера подсказывают позиции, но правильные слова нужно вспомнить самостоятельно.</p>
+    <div class="chain-answer-grid" id="chainAnswerGrid"></div>
+    <div class="actions"><button id="chainCheckBtn">Проверить последовательность</button></div>
+  </section>
+
+  <section class="card hidden" id="chainResults">
+    <h1>Результат · Цепочка слов</h1>
+    <p class="sub" id="chainResultSummary"></p>
+    <div class="result">
+      <div class="metric"><strong id="chainCorrect">0</strong><span>На своём месте</span></div>
+      <div class="metric"><strong id="chainWrong">0</strong><span>Ошибки / пропуски</span></div>
+      <div class="metric"><strong id="chainPercent">0%</strong><span>Точность</span></div>
+    </div>
+    <h3>Сравнение с исходной цепочкой</h3>
+    <div class="chain-review"><table><thead><tr><th>№</th><th>Правильное слово</th><th>Твой ответ</th></tr></thead><tbody id="chainReviewBody"></tbody></table></div>
+    <div class="actions"><button id="chainAgainBtn">Новая тренировка</button></div>
+  </section>
+
+  <section class="card hidden" id="vocabSetup">
+    <h1>Английские слова</h1>
+    <p class="sub">Добавляй слова, которые изучаешь, а затем проверяй себя: сайт покажет случайное слово, а перевод нужно будет вспомнить и написать самостоятельно.</p>
+    <h3>Добавить новое слово</h3>
+    <div class="settings">
+      <div><label for="vocabEnglish">Английское слово или выражение</label><input id="vocabEnglish" placeholder="например, to accomplish"></div>
+      <div><label for="vocabTranslation">Перевод</label><input id="vocabTranslation" placeholder="например, достигать, выполнять"></div>
+    </div>
+    <div class="actions"><button id="vocabAddBtn">Сохранить слово</button></div>
+    <p class="note" id="vocabSaveMessage" style="margin-top:12px">Слова сохраняются в этом браузере. Их можно добавлять в любом количестве.</p>
+    <div class="status" style="margin-top:24px"><h3 style="margin:0">Мой словарь</h3><span class="pill" id="vocabCount">0 слов</span></div>
+    <div id="vocabList" class="vocab-list"></div>
+    <div class="actions" style="margin-top:22px"><button id="vocabStartBtn">Начать проверку</button></div>
+  </section>
+
+  <section class="card hidden" id="vocabPractice">
+    <div class="status"><span class="pill">Вспомни перевод</span><span class="pill" id="vocabProgress">Слово 1</span></div>
+    <div class="vocab-word" id="vocabPrompt"></div>
+    <label for="vocabAnswer">Твой перевод</label>
+    <input id="vocabAnswer" autocomplete="off" placeholder="Напиши перевод по памяти">
+    <div class="actions" style="margin-top:14px"><button id="vocabCheckBtn">Проверить</button><button class="secondary" id="vocabSkipBtn">Не помню</button></div>
+    <div id="vocabFeedback" class="hidden"></div>
+    <div class="actions hidden" id="vocabNextActions" style="margin-top:14px"><button id="vocabNextBtn">Следующее слово</button><button class="secondary" id="vocabBackBtn">К словарю</button></div>
+  </section>
+
+  <section class="card hidden" id="vocabResults">
+    <h1>Результат проверки</h1><p class="sub" id="vocabResultSummary"></p>
+    <div class="result"><div class="metric"><strong id="vocabCorrect">0</strong><span>Верно</span></div><div class="metric"><strong id="vocabIncorrect">0</strong><span>Ошибки</span></div><div class="metric"><strong id="vocabAccuracy">0%</strong><span>Точность</span></div></div>
+    <div class="actions"><button id="vocabRepeatBtn">Повторить слова</button><button class="secondary" id="vocabResultBackBtn">К словарю</button></div>
+  </section>
+
+  <section class="card hidden" id="poemSetup">
+    <h1>Золотая коллекция русской поэзии</h1>
+    <p class="sub">Выбирай произведение для заучивания. «Евгений Онегин» стоит по умолчанию; недавно выбранное произведение будет подниматься на первое место списка.</p>
+    <div class="poem-settings" style="grid-template-columns:1fr">
+      <div><label for="poemSelect">Произведение</label><select id="poemSelect"></select></div>
+    </div>
+    <div id="oneginOptions" class="poem-settings">
+      <div>
+        <label for="poemChapter">Глава</label>
+        <select id="poemChapter">
+          <option value="1">Глава I</option><option value="2">Глава II</option><option value="3">Глава III</option><option value="4">Глава IV</option><option value="5">Глава V</option><option value="6">Глава VI</option><option value="7">Глава VII</option><option value="8">Глава VIII</option>
+        </select>
+      </div>
+      <div>
+        <label for="poemPercent">Точка старта от начала главы</label>
+        <select id="poemPercent">
+          <option value="0">С начала главы · 0%</option><option value="20">20%</option><option value="40">40%</option><option value="60">60%</option><option value="80">80%</option>
+        </select>
+      </div>
+    </div>
+    <p id="collectionDescription" class="note hidden"></p>
+    <div class="actions">
+      <button id="poemStartBtn">Начать заучивание</button>
+      <button class="secondary" id="poemResumeBtn">Продолжить по плану</button>
+    </div>
+    <p class="note" id="poemSavedInfo" style="margin-top:16px">Прогресс сохраняется в этом браузере на этом устройстве.</p>
+    <p class="source-note" id="poemSourceNote">Текст «Евгения Онегина» загружается из Викитеки (издание: Полное собрание сочинений, 1977). Для загрузки требуется интернет.</p>
+  </section>
+
+  <section class="card hidden" id="poemStudy">
+    <div class="poem-meta">
+      <span class="pill" id="poemChapterLabel">Глава I</span>
+      <span class="pill" id="poemStanzaLabel">Строфа I</span>
+    </div>
+    <div class="status-message" id="poemDailyHint"></div>
+    <div class="poem-text" id="poemStanzaText"></div>
+    <p class="note" id="poemProgressLine"></p>
+    <div class="actions">
+      <button id="poemNextBtn">Повторил — следующая строфа</button>
+      <button class="secondary" id="poemBackBtn">К выбору главы</button>
+    </div>
+  </section>
+
+</main>
+<script>
+const FALLBACK_WORDS = [
+"лампа","арбуз","собака","чемодан","мост","апельсин","часы","молоток","облако","велосипед",
+"книга","маяк","ключ","слон","зеркало","корабль","снег","гитара","кофе","паровоз",
+"река","перчатка","самолёт","лимон","подушка","ракета","карандаш","тигр","корона","гриб",
+"фонарь","пингвин","телефон","кактус","медведь","чашка","пирамида","бабочка","чемодан","свеча",
+"трактор","ромашка","скрипка","арбуз","лестница","дельфин","часы","рюкзак","плита","ёж",
+"мяч","космос","ботинок","сова","письмо","торт","зонт","слон","вагон","персик",
+"компас","кот","сапог","радуга","ложка","дракон","стул","солнце","ведро","пчела",
+"шарф","пароход","кнопка","орёл","сахар","глобус","трава","барабан","мыло","рак",
+"диван","морковь","коробка","волк","снежинка","самовар","ключ","дельфин","зубная щётка","луна",
+"пальма","билет","петух","сирень","кастрюля","крокодил","часы","банан","гусеница","поезд",
+"стакан","ежедневник","вертолёт","сыр","аквариум","шахматы","пожар","мороженое","парус","попугай"
+];
+
+// Основной словарь: 1000 распространённых русских существительных.
+// Загружается из открытого словаря; при отсутствии интернета работает резервный набор.
+let WORDS = [...new Set(FALLBACK_WORDS.map(w=>w.toLocaleLowerCase('ru')))];
+let wordsLoaded = false;
+let wordsLoading = null;
+async function ensureWordsLoaded(){
+  if(wordsLoaded) return WORDS;
+  if(wordsLoading) return wordsLoading;
+  wordsLoading=(async()=>{
+    try{
+      const url='https://raw.githubusercontent.com/sk4tzR/russian-words/main/russian_words.txt';
+      const r=await fetch(url);
+      if(!r.ok) throw new Error('Словарь недоступен');
+      const raw=await r.text();
+      const parsed=raw.split(/\r?\n/).map(x=>x.trim().toLocaleLowerCase('ru'))
+        .filter(x=>/^[а-яё]{3,18}$/i.test(x));
+      const unique=[...new Set([...FALLBACK_WORDS.map(x=>x.toLocaleLowerCase('ru')),...parsed])];
+      WORDS=unique.slice(0,1000);
+      if(WORDS.length<1000) throw new Error('В словаре оказалось меньше 1000 слов');
+      wordsLoaded=true;
+    }catch(e){
+      // Fallback гарантирует работу тренажёра даже без внешнего словаря.
+      WORDS=[...new Set(FALLBACK_WORDS.map(w=>w.toLocaleLowerCase('ru')))];
+    }
+    return WORDS;
+  })();
+  return wordsLoading;
+}
+const $ = id => document.getElementById(id);
+let pairs = [], index = 0, answers = [], remaining = 0, timerId = null;
+function shuffle(a) {
+  const b = [...a];
+  for (let i=b.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; }
+  return b;
+}
+function show(id) { ["setup","memorize","recall","results","chainSetup","chainMemorize","chainRecall","chainResults","vocabSetup","vocabPractice","vocabResults","poemSetup","poemStudy"].forEach(x => { if($(x)) $(x).classList.toggle("hidden", x!==id); }); }
+function formatTime(s) { return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
+async function start() {
+  clearInterval(timerId);
+  await ensureWordsLoaded();
+  const count = Number($("pairCount").value);
+  const words = shuffle([...new Set(WORDS)]);
+  pairs = [];
+  for (let i=0;i<count;i++) pairs.push([words[i*2],words[i*2+1]]);
+  $("pairsBody").innerHTML = pairs.map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td></tr>`).join("");
+  remaining = Number($("duration").value);
+  $("timer").textContent = formatTime(remaining);
+  $("memorizeHint").textContent = "Запомни пары в таблице. Когда время закончится, она скроется автоматически.";
+  show("memorize");
+  timerId = setInterval(() => {
+    remaining--;
+    $("timer").textContent = formatTime(remaining);
+    if (remaining<=0) { clearInterval(timerId); beginRecall(); }
+  },1000);
+}
+function beginRecall() {
+  clearInterval(timerId);
+  index=0; answers=Array(pairs.length).fill(null);
+  show("recall"); renderQuestion();
+}
+function renderQuestion() {
+  $("counter").textContent = `${index+1} из ${pairs.length}`;
+  $("progressBar").style.width = `${(index/pairs.length)*100}%`;
+  $("promptWord").textContent = pairs[index][0];
+  $("answer").value = "";
+  $("answer").focus();
+}
+function submitAnswer(skipped=false) {
+  const value = skipped ? "" : $("answer").value.trim();
+  if (!skipped && !value) { $("answer").focus(); return; }
+  answers[index]=value;
+  index++;
+  if (index>=pairs.length) finish(); else renderQuestion();
+}
+function normalize(s) { return s.toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[.,!?;:]/g,"").trim(); }
+function finish() {
+  const correct = pairs.reduce((n,p,i)=>n+(normalize(p[1])===normalize(answers[i]||"")?1:0),0);
+  const skipped = answers.filter(a=>!a).length;
+  $("correctCount").textContent=correct;
+  $("skippedCount").textContent=skipped;
+  $("percentCount").textContent=Math.round(correct/pairs.length*100)+"%";
+  $("resultSummary").textContent=`Ты воспроизвёл ${correct} из ${pairs.length} пар точно. Ниже — правильные ответы и твои варианты.`;
+  $("reviewBody").innerHTML=pairs.map((p,i)=>{
+    const a=answers[i]||"—";
+    const ok=normalize(p[1])===normalize(answers[i]||"");
+    return `<tr class="review-row ${ok?"correct":answers[i]?"wrong":"skipped"}"><td>${p[0]}</td><td>${p[1]}</td><td>${a}</td></tr>`;
+  }).join("");
+  show("results");
+}
+$("startBtn").addEventListener("click",start);
+$("finishMemorize").addEventListener("click",beginRecall);
+$("answerBtn").addEventListener("click",()=>submitAnswer(false));
+$("skipBtn").addEventListener("click",()=>submitAnswer(true));
+$("answer").addEventListener("keydown",e=>{if(e.key==="Enter")submitAnswer(false);});
+$("againBtn").addEventListener("click",()=>{clearInterval(timerId);show("setup");});
+
+
+// Модуль «Цепочка слов»
+let CHAIN_WORDS = [...new Set(WORDS.map(w=>w.toLocaleLowerCase('ru')))];
+let chainWords = [], chainTimerId = null, chainRemaining = 0;
+function showChain(id){
+  ["setup","memorize","recall","results","chainSetup","chainMemorize","chainRecall","chainResults","poemSetup","poemStudy"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
+}
+async function startChain(){
+  clearInterval(chainTimerId);
+  await ensureWordsLoaded();
+  CHAIN_WORDS=[...new Set(WORDS.map(w=>w.toLocaleLowerCase('ru')))];
+  const count=Number($("chainCount").value);
+  chainWords=shuffle(CHAIN_WORDS).slice(0,count);
+  $("chainList").innerHTML=chainWords.map((w,i)=>`<div class="chain-item"><span class="chain-number">${String(i+1).padStart(2,"0")}</span><span>${w.toLocaleUpperCase("ru")}</span></div>`).join("");
+  chainRemaining=Number($("chainDuration").value);
+  $("chainTimer").textContent=formatTime(chainRemaining);
+  showChain("chainMemorize");
+  chainTimerId=setInterval(()=>{
+    chainRemaining--;
+    $("chainTimer").textContent=formatTime(chainRemaining);
+    if(chainRemaining<=0){clearInterval(chainTimerId);beginChainRecall();}
+  },1000);
+}
+function beginChainRecall(){
+  clearInterval(chainTimerId);
+  $("chainRecallCounter").textContent=`${chainWords.length} слов`;
+  $("chainAnswerGrid").innerHTML=chainWords.map((_,i)=>`<label class="chain-answer"><span>${String(i+1).padStart(2,"0")}</span><input type="text" data-chain-index="${i}" autocomplete="off" placeholder="Вспомни слово № ${i+1}"></label>`).join("");
+  showChain("chainRecall");
+  const first=$("chainAnswerGrid").querySelector("input");
+  if(first)first.focus();
+}
+function finishChain(){
+  const inputs=[...$("chainAnswerGrid").querySelectorAll("input")];
+  const userAnswers=inputs.map(x=>x.value.trim());
+  const correct=chainWords.reduce((n,w,i)=>n+(normalize(w)===normalize(userAnswers[i]||"")?1:0),0);
+  const wrong=chainWords.length-correct;
+  $("chainCorrect").textContent=correct;
+  $("chainWrong").textContent=wrong;
+  $("chainPercent").textContent=Math.round(correct/chainWords.length*100)+"%";
+  $("chainResultSummary").textContent=`На правильных позициях ${correct} из ${chainWords.length} слов. Здесь учитывается именно совпадение слова и его места в цепочке.`;
+  $("chainReviewBody").innerHTML=chainWords.map((w,i)=>{
+    const a=userAnswers[i]||"—",ok=normalize(w)===normalize(userAnswers[i]||"");
+    return `<tr class="${ok?"right":"miss"}"><td>${String(i+1).padStart(2,"0")}</td><td>${w}</td><td>${a}</td></tr>`;
+  }).join("");
+  showChain("chainResults");
+}
+$("chainStartBtn").addEventListener("click",startChain);
+$("chainFinishMemorize").addEventListener("click",beginChainRecall);
+$("chainCheckBtn").addEventListener("click",finishChain);
+$("chainAgainBtn").addEventListener("click",()=>{clearInterval(chainTimerId);showChain("chainSetup");});
+
+
+// Личный словарь английских слов и тренировка активного воспроизведения перевода.
+const VOCAB_KEY='memoryTrainer.englishVocabulary.v1';
+let vocabWords=[],vocabQueue=[],vocabIndex=0,vocabCurrent=null,vocabLocked=false,vocabStats={correct:0,incorrect:0};
+function loadVocab(){try{const x=JSON.parse(localStorage.getItem(VOCAB_KEY)||'[]');vocabWords=Array.isArray(x)?x:[];}catch(e){vocabWords=[];}}
+function saveVocab(){localStorage.setItem(VOCAB_KEY,JSON.stringify(vocabWords));}
+function escapeVocab(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderVocabList(){loadVocab();$('vocabCount').textContent=`${vocabWords.length} слов`;$('vocabStartBtn').disabled=!vocabWords.length;$('vocabList').innerHTML=vocabWords.length?vocabWords.map((w,i)=>`<div class="vocab-row"><span><strong>${escapeVocab(w.word)}</strong></span><span>${escapeVocab(w.translation)}</span><button type="button" data-vocab-delete="${i}" aria-label="Удалить слово">Удалить</button></div>`).join(''):'<p class="note">Словарь пока пуст. Добавь первое слово выше.</p>';}
+$('vocabAddBtn').addEventListener('click',()=>{const word=$('vocabEnglish').value.trim(),translation=$('vocabTranslation').value.trim();if(!word||!translation){$('vocabSaveMessage').textContent='Заполни оба поля.';return;}loadVocab();const exists=vocabWords.some(w=>w.word.toLocaleLowerCase()===word.toLocaleLowerCase());if(exists){$('vocabSaveMessage').textContent='Это слово уже есть в словаре. При необходимости удали старую запись и добавь её заново.';return;}vocabWords.push({word,translation});saveVocab();$('vocabEnglish').value='';$('vocabTranslation').value='';$('vocabSaveMessage').textContent=`Сохранено: ${word}`;renderVocabList();$('vocabEnglish').focus();});
+$('vocabList').addEventListener('click',e=>{const b=e.target.closest('[data-vocab-delete]');if(!b)return;loadVocab();vocabWords.splice(Number(b.dataset.vocabDelete),1);saveVocab();renderVocabList();});
+function startVocab(){loadVocab();if(!vocabWords.length)return;vocabQueue=[...vocabWords].sort(()=>Math.random()-.5);vocabIndex=0;vocabStats={correct:0,incorrect:0};showVocabQuestion();}
+function showVocabQuestion(){vocabCurrent=vocabQueue[vocabIndex];vocabLocked=false;$('vocabPrompt').textContent=vocabCurrent.word;$('vocabProgress').textContent=`Слово ${vocabIndex+1} из ${vocabQueue.length}`;$('vocabAnswer').value='';$('vocabAnswer').disabled=false;$('vocabCheckBtn').disabled=false;$('vocabSkipBtn').disabled=false;$('vocabFeedback').className='hidden';$('vocabFeedback').textContent='';$('vocabNextActions').classList.add('hidden');show('vocabPractice');$('vocabAnswer').focus();}
+function checkVocab(skipped=false){if(vocabLocked)return;const answer=$('vocabAnswer').value.trim();if(!skipped&&!answer){$('vocabAnswer').focus();return;}vocabLocked=true;const accepted=vocabCurrent.translation.split(/[;,\/]/).map(x=>x.trim().toLocaleLowerCase()).filter(Boolean);const ok=!skipped&&accepted.some(x=>x===answer.toLocaleLowerCase());if(ok)vocabStats.correct++;else vocabStats.incorrect++;$('vocabAnswer').disabled=true;$('vocabCheckBtn').disabled=true;$('vocabSkipBtn').disabled=true;$('vocabFeedback').className='feedback '+(ok?'good':'bad');$('vocabFeedback').textContent=ok?'Верно! Отлично.':`Правильный перевод: ${vocabCurrent.translation}`;$('vocabNextActions').classList.remove('hidden');$('vocabNextBtn').textContent=vocabIndex===vocabQueue.length-1?'Завершить проверку':'Следующее слово';}
+$('vocabStartBtn').addEventListener('click',startVocab);$('vocabCheckBtn').addEventListener('click',()=>checkVocab(false));$('vocabSkipBtn').addEventListener('click',()=>checkVocab(true));$('vocabAnswer').addEventListener('keydown',e=>{if(e.key==='Enter'){if(vocabLocked)nextVocab();else checkVocab(false);}});
+function nextVocab(){if(vocabIndex<vocabQueue.length-1){vocabIndex++;showVocabQuestion();}else{const total=vocabQueue.length,acc=Math.round(vocabStats.correct/total*100);$('vocabResultSummary').textContent=`Проверено ${total} слов из твоего словаря.`;$('vocabCorrect').textContent=vocabStats.correct;$('vocabIncorrect').textContent=vocabStats.incorrect;$('vocabAccuracy').textContent=acc+'%';show('vocabResults');}}
+$('vocabNextBtn').addEventListener('click',nextVocab);$('vocabBackBtn').addEventListener('click',()=>{show('vocabSetup');renderVocabList();});$('vocabRepeatBtn').addEventListener('click',startVocab);$('vocabResultBackBtn').addEventListener('click',()=>{show('vocabSetup');renderVocabList();});
+loadVocab();renderVocabList();
+
+// Модуль заучивания «Евгения Онегина»
+const POEM_STORAGE_KEY = 'memoryTrainer.onegin.progress.v1';
+const CHAPTER_TITLES = ['первая','вторая','третья','четвёртая','пятая','шестая','седьмая','восьмая'];
+const POEM_RECENT_KEY='memoryTrainer.poems.recent.v1';
+const POEM_COLLECTION=[
+{id:'onegin',title:'Евгений Онегин — Александр Пушкин',author:'Александр Пушкин',page:'',description:'Роман в стихах. Главы I–VIII, с выбором точки старта.'},
+{id:'prophet',title:'Пророк — Александр Пушкин',author:'Александр Пушкин',page:'Пророк (Пушкин)'},
+{id:'ilovedyou',title:'Я вас любил — Александр Пушкин',author:'Александр Пушкин',page:'Я вас любил'},
+{id:'anchar',title:'Анчар — Александр Пушкин',author:'Александр Пушкин',page:'Анчар (Пушкин)'},
+{id:'autumn',title:'Осень — Александр Пушкин',author:'Александр Пушкин',page:'Осень (Пушкин)'},
+{id:'life',title:'Если жизнь тебя обманет — Александр Пушкин',author:'Александр Пушкин',page:'Если жизнь тебя обманет'},
+{id:'demons',title:'Бесы — Александр Пушкин',author:'Александр Пушкин',page:'Бесы (Пушкин)'},
+{id:'prisoner',title:'Узник — Александр Пушкин',author:'Александр Пушкин',page:'Узник (Пушкин)'},
+{id:'siberia',title:'Во глубине сибирских руд — Пушкин',author:'Александр Пушкин',page:'Во глубине сибирских руд'},
+{id:'georgia',title:'На холмах Грузии — Пушкин',author:'Александр Пушкин',page:'На холмах Грузии'},
+{id:'madonna',title:'Мадонна — Александр Пушкин',author:'Александр Пушкин',page:'Мадонна (Пушкин)'},
+{id:'poet',title:'Поэт — Александр Пушкин',author:'Александр Пушкин',page:'Поэт (Пушкин)'},
+{id:'sail',title:'Парус — Михаил Лермонтов',author:'Михаил Лермонтов',page:'Парус (Лермонтов)'},
+{id:'deathpoet',title:'Смерть Поэта — Михаил Лермонтов',author:'Михаил Лермонтов',page:'Смерть Поэта'},
+{id:'road',title:'Выхожу один я на дорогу — Лермонтов',author:'Михаил Лермонтов',page:'Выхожу один я на дорогу'},
+{id:'duma',title:'Дума — Михаил Лермонтов',author:'Михаил Лермонтов',page:'Дума (Лермонтов)'},
+{id:'homeland',title:'Родина — Михаил Лермонтов',author:'Михаил Лермонтов',page:'Родина (Лермонтов)'},
+{id:'clouds',title:'Тучи — Михаил Лермонтов',author:'Михаил Лермонтов',page:'Тучи (Лермонтов)'},
+{id:'prayer',title:'Молитва — Михаил Лермонтов',author:'Михаил Лермонтов',page:'Молитва (Лермонтов)'},
+{id:'yellowfield',title:'Когда волнуется желтеющая нива — Лермонтов',author:'Михаил Лермонтов',page:'Когда волнуется желтеющая нива'},
+{id:'silentium',title:'Silentium! — Фёдор Тютчев',author:'Фёдор Тютчев',page:'Silentium! (Тютчев)/С 1854 (ДО)'},
+{id:'russia',title:'Умом Россию не понять — Тютчев',author:'Фёдор Тютчев',page:'Умом Россию не понять (Тютчев)'},
+{id:'autumnfirst',title:'Есть в осени первоначальной — Тютчев',author:'Фёдор Тютчев',page:'Есть в осени первоначальной'},
+{id:'storm',title:'Люблю грозу в начале мая — Тютчев',author:'Фёдор Тютчев',page:'Весенняя гроза'},
+{id:'foretell',title:'Нам не дано предугадать — Тютчев',author:'Фёдор Тютчев',page:'Нам не дано предугадать'},
+{id:'nature',title:'Не то, что мните вы, природа — Тютчев',author:'Фёдор Тютчев',page:'Не то, что мните вы, природа'},
+{id:'metyou',title:'Я встретил вас — Фёдор Тютчев',author:'Фёдор Тютчев',page:'Я встретил вас'},
+{id:'whisper',title:'Шёпот, робкое дыханье — Афанасий Фет',author:'Афанасий Фет',page:'Шёпот, робкое дыханье'},
+{id:'morning',title:'Это утро, радость эта — Афанасий Фет',author:'Афанасий Фет',page:'Это утро, радость эта'},
+{id:'learn',title:'Учись у них — у дуба, у берёзы — Фет',author:'Афанасий Фет',page:'Учись у них — у дуба, у берёзы (Фет)'},
+{id:'railway',title:'Железная дорога — Николай Некрасов',author:'Николай Некрасов',page:'Железная дорога (Некрасов)'},
+{id:'frontdoor',title:'Размышления у парадного подъезда — Некрасов',author:'Николай Некрасов',page:'Размышления у парадного подъезда'},
+{id:'warhorror',title:'Внимая ужасам войны — Некрасов',author:'Николай Некрасов',page:'Внимая ужасам войны'},
+{id:'birch',title:'Берёза — Сергей Есенин',author:'Сергей Есенин',page:'Берёза (Есенин)'},
+{id:'notregret',title:'Не жалею, не зову, не плачу — Есенин',author:'Сергей Есенин',page:'Не жалею, не зову, не плачу (Есенин)'},
+{id:'motherletter',title:'Письмо матери — Сергей Есенин',author:'Сергей Есенин',page:'Письмо матери'},
+{id:'grove',title:'Отговорила роща золотая — Есенин',author:'Сергей Есенин',page:'Отговорила роща золотая'},
+{id:'shagane',title:'Шаганэ ты моя, Шаганэ — Есенин',author:'Сергей Есенин',page:'Шаганэ ты моя, Шаганэ'},
+{id:'rus',title:'Гой ты, Русь, моя родная — Есенин',author:'Сергей Есенин',page:'Гой ты, Русь, моя родная'},
+{id:'night',title:'Ночь, улица, фонарь, аптека — Александр Блок',author:'Александр Блок',page:'Ночь, улица, фонарь, аптека (Блок)'},
+{id:'stranger',title:'Незнакомка — Александр Блок',author:'Александр Блок',page:'Незнакомка'},
+{id:'russia_block',title:'Россия — Александр Блок',author:'Александр Блок',page:'Россия (Блок)'},
+{id:'sailboat',title:'Море — Василий Жуковский',author:'Василий Жуковский',page:'Море (Жуковский)'},
+{id:'evening',title:'Вечер — Евгений Баратынский',author:'Евгений Баратынский',page:'Вечер (Баратынский)'},
+{id:'thought',title:'Мой дар убог, и голос мой не громок — Баратынский',author:'Евгений Баратынский',page:'Мой дар убог и голос мой не громок (Баратынский)'},
+{id:'song',title:'Песня — Алексей Кольцов',author:'Алексей Кольцов',page:'Песня (Кольцов)'},
+{id:'rusland',title:'Русь — Иван Никитин',author:'Иван Никитин',page:'Русь (Никитин)'},
+{id:'prison',title:'Узник — Василий Жуковский',author:'Василий Жуковский',page:'Узник (Жуковский)'},
+{id:'poetthought',title:'Поэту — Валерий Брюсов',author:'Валерий Брюсов',page:'Поэту (Брюсов)'},
+{id:'giraffe',title:'Жираф — Николай Гумилёв',author:'Николай Гумилёв',page:'Жираф (Гумилёв)'},
+{id:'tsvetaeva',title:'Мне нравится, что Вы больны не мной — Марина Цветаева',author:'Марина Цветаева',page:'Мне нравится, что Вы больны не мной (Цветаева)'},
+{id:'mandelstam',title:'Бессонница. Гомер. Тугие паруса — Осип Мандельштам',author:'Осип Мандельштам',page:'Бессонница. Гомер. Тугие паруса (Мандельштам)/СС-1 1993 (СО)'},
+{id:'balmont',title:'Я в этот мир пришёл, чтоб видеть Солнце — Константин Бальмонт',author:'Константин Бальмонт',page:'Я в этот мир пришёл, чтоб видеть Солнце (Бальмонт)'}
+];
+let poemStanzas = [], poemChapterNumber = 1, poemIndex = 0, poemProgress = null;
+const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function getSelectedPoem(){return POEM_COLLECTION.find(x=>x.id===$('poemSelect').value)||POEM_COLLECTION[0];}
+function populatePoemSelect(){
+  const previous=$('poemSelect').value;
+  let recent=[];try{recent=JSON.parse(localStorage.getItem(POEM_RECENT_KEY)||'[]')}catch(e){}
+  const ordered=[...POEM_COLLECTION].sort((a,b)=>{const ai=recent.indexOf(a.id),bi=recent.indexOf(b.id);return (ai<0?999:ai)-(bi<0?999:bi)});
+  $('poemSelect').innerHTML=ordered.map(x=>`<option value="${x.id}">${x.title}</option>`).join('');
+  const preferred=POEM_COLLECTION.some(x=>x.id===previous)?previous:(recent.find(id=>POEM_COLLECTION.some(x=>x.id===id))||'onegin');
+  $('poemSelect').value=preferred;
+  updatePoemSelectionUI();
+}
+function rememberPoem(id){let r=[];try{r=JSON.parse(localStorage.getItem(POEM_RECENT_KEY)||'[]')}catch(e){};r=[id,...r.filter(x=>x!==id)].slice(0,50);localStorage.setItem(POEM_RECENT_KEY,JSON.stringify(r));}
+function updatePoemSelectionUI(){
+  const item=getSelectedPoem(),isOnegin=item.id==='onegin';
+  $('oneginOptions').classList.toggle('hidden',!isOnegin);
+  $('poemResumeBtn').classList.toggle('hidden',!isOnegin);
+  $('collectionDescription').classList.toggle('hidden',isOnegin);
+  $('collectionDescription').textContent=item.description||`Автор: ${item.author}. Текст загружается из Викитеки.`;
+  $('poemStartBtn').textContent=isOnegin?'Начать с выбранной позиции':'Начать заучивание';
+  $('poemSourceNote').innerHTML=isOnegin?'Текст «Евгения Онегина» загружается из Викитеки (издание: Полное собрание сочинений, 1977). Для загрузки требуется интернет.':'Тексты коллекции загружаются из Викитеки. Если произведение не найдено по указанному названию, сообщи мне — уточним источник.';
+  updatePoemSavedInfo();
+}
+function readPoemProgress(){ try{return JSON.parse(localStorage.getItem(POEM_STORAGE_KEY)||'null')}catch(e){return null} }
+function savePoemProgress(){
+  poemProgress={chapter:poemChapterNumber,index:poemIndex,date:todayISO(),percent:Number($('poemPercent').value)};
+  localStorage.setItem(POEM_STORAGE_KEY,JSON.stringify(poemProgress));
+  updatePoemSavedInfo();
+}
+function updatePoemSavedInfo(){
+  const p=readPoemProgress();
+  $('poemResumeBtn').disabled=!p||getSelectedPoem().id!=='onegin';
+  $('poemSavedInfo').textContent=p?`Последняя позиция: глава ${p.chapter}, строфа ${p.index+1}. Последняя тренировка: ${p.date}. Прогресс хранится в этом браузере.`:'Пока нет сохранённого прогресса. Выбери главу и начальную позицию.';
+}
+function roman(n){const vals=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let out='';for(const [v,s] of vals){while(n>=v){out+=s;n-=v}}return out||'?'}
+function romanToInt(s){const map={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};let n=0;for(let i=0;i<s.length;i++){const a=map[s[i]]||0,b=map[s[i+1]]||0;n+=a<b?-a:a}return n}
+function parseChapterHTML(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const root=doc.querySelector('.mw-parser-output');
+  if(!root) throw new Error('Не удалось разобрать страницу с текстом.');
+  let text=root.innerText||root.textContent||'';
+  text=text.replace(/\u00a0/g,' ').replace(/\r/g,'');
+  const lines=text.split('\n').map(x=>x.trim()).filter(Boolean);
+  const chapterHeading=/^Глава\s+(первая|вторая|третья|четвёртая|четвертая|пятая|шестая|седьмая|восьмая)/i;
+  let start=lines.findIndex(x=>chapterHeading.test(x));
+  if(start<0) start=0;
+  const out=[];let currentNo=null,current=[];
+  const flush=()=>{const body=current.join('\n').trim();if(currentNo!==null&&body.length>80&&!/^\.*$/.test(body))out.push({number:currentNo,text:body});current=[];};
+  for(let i=start+1;i<lines.length;i++){
+    const line=lines[i].replace(/[.．]+$/,'').trim();
+    if(/^[IVXLCDM]+$/.test(line)){
+      flush();currentNo=romanToInt(line);continue;
+    }
+    if(currentNo!==null){
+      if(/^Примечания$|^Комментарии$|^Пропущенные строфы$/i.test(line)) break;
+      if(!/^\[\d+\]$/.test(line)) current.push(lines[i]);
+    }
+  }
+  flush();
+  // Удаляем повторяющиеся номера и строфы-заглушки, оставляя исходный порядок.
+  const seen=new Set();return out.filter(x=>{if(seen.has(x.number))return false;seen.add(x.number);return true;});
+}
+async function fetchChapter(chapter){
+  if(window.__oneginCache?.[chapter])return window.__oneginCache[chapter];
+  const title=`Евгений Онегин (Пушкин)/ПСС 1977 (СО)/Глава ${chapter}`;
+  const url='https://ru.wikisource.org/w/api.php?action=parse&prop=text&format=json&origin=*&page='+encodeURIComponent(title);
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Викитека не ответила. Попробуй ещё раз.');
+  const data=await response.json();
+  if(data.error||!data.parse?.text?.['*'])throw new Error('Не удалось загрузить выбранную главу.');
+  const parsed=parseChapterHTML(data.parse.text['*']);
+  if(!parsed.length)throw new Error('Не удалось распознать строфы этой главы.');
+  window.__oneginCache=window.__oneginCache||{};window.__oneginCache[chapter]=parsed;return parsed;
+}
+function parseGenericPoemHTML(html,item){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const root=doc.querySelector('.mw-parser-output');
+  if(!root)throw new Error('Не удалось разобрать страницу произведения.');
+  root.querySelectorAll('.toc,.mw-editsection,.references,.refbegin,.navbox,.metadata,.catlinks,style,script,.ws-noexport').forEach(x=>x.remove());
+  const poemRoot=root.querySelector('.poem');
+  if(!poemRoot)throw new Error('Страница найдена, но на ней не обнаружен блок стихотворного текста. Произведение временно отключено.');
+  const raw=(poemRoot.innerText||poemRoot.textContent||'').replace(/\u00a0/g,' ').replace(/\r/g,'').trim();
+  const lines=raw.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(lines.length<4||raw.length<60)throw new Error('Текст страницы слишком короткий или не похож на стихотворение.');
+  // Не принимаем страницу, если внутри поэтического блока оказались служебные/словарные фрагменты.
+  const bad=/^(значения|см\. также|перенаправление|википедия|категория|определение)\b/i;
+  if(lines.slice(0,3).some(x=>bad.test(x)))throw new Error('Загружена не страница стихотворения.');
+  const stanzas=[];
+  const chunks=raw.split(/\n\s*\n+/).map(x=>x.trim()).filter(x=>x.length>15);
+  for(const chunk of chunks){
+    const clean=chunk.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
+    if(clean.length>15)stanzas.push({number:stanzas.length+1,text:clean});
+  }
+  if(!stanzas.length)throw new Error('Не удалось выделить строфы.');
+  return stanzas;
+}
+async function fetchCollectionPoem(item){
+  const title=item.page;
+  const url='https://ru.wikisource.org/w/api.php?action=parse&prop=text&format=json&origin=*&page='+encodeURIComponent(title);
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Викитека не ответила. Попробуй ещё раз.');
+  const data=await response.json();
+  if(data.error||!data.parse?.text?.['*'])throw new Error('Точная страница произведения не найдена в Викитеке: '+item.title);
+  if(data.parse.title!==title)throw new Error('Викитека перенаправила на другую страницу. Чтобы не показать чужой текст, произведение временно отключено.');
+  return parseGenericPoemHTML(data.parse.text['*'],item);
+}
+function setPoemView(){
+  ['setup','memorize','recall','results','poemSetup','poemStudy'].forEach(id=>$(id).classList.add('hidden'));
+  $('poemStudy').classList.remove('hidden');
+}
+async function beginPoemAt(chapter,percent){
+  const item=getSelectedPoem();
+  $('poemStartBtn').disabled=true;$('poemResumeBtn').disabled=true;
+  $('poemSavedInfo').textContent='Загружаю текст из Викитеки…';
+  try{
+    if(item.id==='onegin'){
+      poemChapterNumber=chapter;poemStanzas=await fetchChapter(chapter);
+      poemIndex=Math.min(poemStanzas.length-1,Math.floor((poemStanzas.length-1)*percent/100));
+    }else{
+      poemStanzas=await fetchCollectionPoem(item);poemChapterNumber=0;poemIndex=0;
+    }
+    rememberPoem(item.id);populatePoemSelect();$('poemSelect').value=item.id;
+    renderPoemStanza(false);
+    $('poemSetup').classList.add('hidden');setPoemView();
+  }catch(e){$('poemSavedInfo').textContent=e.message+' Проверь подключение к интернету.';}
+  finally{$('poemStartBtn').disabled=false;updatePoemSavedInfo();}
+}
+async function resumePoem(){
+  const p=readPoemProgress();if(!p)return;
+  $('poemResumeBtn').disabled=true;$('poemSavedInfo').textContent='Восстанавливаю последнюю позицию…';
+  try{
+    poemChapterNumber=p.chapter;poemStanzas=await fetchChapter(p.chapter);poemIndex=Math.min(p.index,poemStanzas.length-1);
+    renderPoemStanza(p.date!==todayISO());$('poemSetup').classList.add('hidden');setPoemView();
+  }catch(e){$('poemSavedInfo').textContent=e.message+' Проверь подключение к интернету.';}
+  finally{$('poemResumeBtn').disabled=false;updatePoemSavedInfo();}
+}
+function renderPoemStanza(isReview){
+  const stanza=poemStanzas[poemIndex];
+  const selected=getSelectedPoem();
+  $('poemChapterLabel').textContent=selected.id==='onegin'?`Глава ${roman(poemChapterNumber)}`:selected.author;
+  $('poemStanzaLabel').textContent=`Фрагмент ${poemIndex+1}`;
+  $('poemStanzaText').textContent=stanza.text;
+  $('poemProgressLine').textContent=`Строфа ${poemIndex+1} из ${poemStanzas.length} доступных в этой главе`;
+  const p=readPoemProgress();
+  if(getSelectedPoem().id!=='onegin'){$('poemDailyHint').textContent='Запомни этот фрагмент. Нажми «Следующий фрагмент», когда будешь готов продолжить.';}
+  else if(isReview){$('poemDailyHint').textContent=`Это строфа, которую ты изучал в прошлый раз (${p?.date||'предыдущая тренировка'}). Повтори её, затем нажми кнопку ниже — перейдём к следующей.`;}
+  else if(p&&p.date===todayISO()&&p.chapter===poemChapterNumber&&p.index===poemIndex){$('poemDailyHint').textContent='Твоя текущая строфа на сегодня. Запомни её; после повторения нажми кнопку, чтобы перейти дальше.';}
+  else{$('poemDailyHint').textContent='Новая строфа для изучения. Старайся запомнить её целиком; завтра она появится первой для повторения.';}
+  $('poemNextBtn').disabled=poemIndex>=poemStanzas.length-1;
+  $('poemNextBtn').textContent=poemIndex>=poemStanzas.length-1?'Последний фрагмент':'Запомнил — следующий фрагмент';
+}
+function activateTab(active){
+  ["wordsTab","poemTab","chainTab","vocabTab"].forEach(id=>$(id).classList.toggle("active",id===active));
+  ["wordsTab","poemTab","chainTab","vocabTab"].forEach(id=>$(id).classList.toggle("secondary",id!==active));
+}
+$("wordsTab").addEventListener("click",()=>{activateTab("wordsTab");show("setup");});
+$("poemTab").addEventListener("click",()=>{activateTab("poemTab");show("poemSetup");updatePoemSavedInfo();});
+$("chainTab").addEventListener("click",()=>{activateTab("chainTab");show("chainSetup");});
+$("vocabTab").addEventListener("click",()=>{activateTab("vocabTab");show("vocabSetup");renderVocabList();});
+$('poemSelect').addEventListener('change',updatePoemSelectionUI);
+$('poemStartBtn').addEventListener('click',()=>beginPoemAt(Number($('poemChapter').value),Number($('poemPercent').value)));
+$('poemResumeBtn').addEventListener('click',resumePoem);
+$('poemNextBtn').addEventListener('click',()=>{if(poemIndex<poemStanzas.length-1){poemIndex++;if(getSelectedPoem().id==='onegin')savePoemProgress();renderPoemStanza(false);}});
+$('poemBackBtn').addEventListener('click',()=>{$('poemStudy').classList.add('hidden');$('poemSetup').classList.remove('hidden');updatePoemSavedInfo();});
+populatePoemSelect();
+updatePoemSavedInfo();
+
+</script>
+</body>
+</html>
