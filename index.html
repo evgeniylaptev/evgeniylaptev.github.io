@@ -597,7 +597,7 @@ function parseChapterHTML(html){
   // «Пропущенные строфы» Викитеки). Если источник уже содержит строки,
   // повторно их не добавляем.
   const stanzaVIII=out.find(x=>x.number===8);
-  if(stanzaVIII && stanzaVIII.text.includes('Что есть избранные судьбами') &&
+  if(stanzaVIII && stanzaVIII.text.includes('Что есть избранные судьб') &&
      !stanzaVIII.text.includes('Что их бессмертная семья')){
     stanzaVIII.text=stanzaVIII.text
       .split(/\n/)
