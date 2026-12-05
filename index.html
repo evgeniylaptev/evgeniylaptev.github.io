@@ -600,16 +600,16 @@ function parseChapterHTML(html){
   if(stanzaVIII && stanzaVIII.text.includes('Что есть избранные судьбами') &&
      !stanzaVIII.text.includes('Что их бессмертная семья')){
     stanzaVIII.text=stanzaVIII.text
-      .split(/\\n/)
-      .filter(line=>!/^\\.*$/.test(line.trim()))
-      .join('\\n')
-      .trim()+'\\n'+[
+      .split(/\n/)
+      .filter(line=>!/^\.*$/.test(line.trim()))
+      .join('\n')
+      .trim()+'\n'+[
         'Людей священные друзья;',
         'Что их бессмертная семья',
         'Неотразимыми лучами,',
         'Когда-нибудь, нас озарит',
         'И мир блаженством одарит.'
-      ].join('\\n');
+      ].join('\n');
   }
   // Удаляем повторяющиеся номера и строфы-заглушки, оставляя исходный порядок.
   const seen=new Set();return out.filter(x=>{if(seen.has(x.number))return false;seen.add(x.number);return true;});
