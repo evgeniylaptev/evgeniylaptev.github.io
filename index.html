@@ -80,6 +80,18 @@ td { font-size:17px; font-weight:600; }
 .vocab-row button{padding:7px 10px;background:#fee2e2;color:#991b1b}.feedback{padding:13px;border-radius:10px;margin:14px 0;line-height:1.5}.feedback.good{background:#f0fdf4;color:#166534}.feedback.bad{background:#fff7ed;color:#9a3412}
 @media(max-width:560px){.vocab-row{grid-template-columns:1fr;gap:12px;padding:16px}.vocab-row-word{font-size:22px}.vocab-row-description{border-top:1px solid #cbd5e1;padding-top:12px;font-size:15px}.vocab-row button{justify-self:end}}
 @media(max-width:560px){.poem-settings{grid-template-columns:1fr}}
+
+.memory-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0}
+.memory-action-card{border:1px solid var(--line);border-radius:14px;padding:17px;background:#fbfdff;display:flex;flex-direction:column;gap:9px}
+.memory-action-card h3{margin:0;font-size:18px}
+.memory-action-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.5;flex:1}
+.memory-action-card .memory-step{font-size:12px;font-weight:750;color:#1d4ed8;letter-spacing:.02em}
+.memory-action-card button{align-self:flex-start;padding:9px 13px}
+.memory-detail{margin-top:18px;padding:18px;border-radius:13px;background:#eff6ff;border:1px solid #bfdbfe;line-height:1.6}
+.memory-detail h2{margin:0 0 8px;font-size:21px}
+.memory-detail p{margin:7px 0}
+@media(max-width:560px){.memory-action-grid{grid-template-columns:1fr}.memory-action-card{padding:15px}}
+
 </style>
 </head>
 <body>
@@ -89,7 +101,48 @@ td { font-size:17px; font-weight:600; }
     <button id="poemTab" class="secondary" type="button">Золотая коллекция стихов</button>
     <button id="chainTab" class="secondary" type="button">Цепочка слов</button>
     <button id="vocabTab" class="secondary" type="button">Английские слова</button>
+    <button id="memoryActionTab" class="secondary" type="button">Память в действии</button>
   </div>
+
+  <section class="card hidden" id="memoryActionHome">
+    <h1>Память в действии</h1>
+    <p class="sub">Практическая система запоминания для работы и повседневной жизни: разговоры, события, люди, идеи, обязательства и важная информация. Все шесть направлений доступны сразу — занимайся в любом порядке.</p>
+    <div class="memory-action-grid">
+      <article class="memory-action-card">
+        <span class="memory-step">УПРАЖНЕНИЕ 1</span><h3>Последовательность событий</h3>
+        <p>Запоминай несколько событий и восстанавливай их в правильном порядке — от короткой цепочки до длинного рассказа.</p>
+        <button type="button" class="secondary" data-memory-exercise="0">Подробнее</button>
+      </article>
+      <article class="memory-action-card">
+        <span class="memory-step">УПРАЖНЕНИЕ 2</span><h3>Связанные темы</h3>
+        <p>Объединяй несвязанные на первый взгляд темы в одну яркую историю, чтобы удерживать весь набор информации.</p>
+        <button type="button" class="secondary" data-memory-exercise="1">Подробнее</button>
+      </article>
+      <article class="memory-action-card">
+        <span class="memory-step">УПРАЖНЕНИЕ 3</span><h3>Дерево обсуждения</h3>
+        <p>Запоминай структуру: главная тема, подтемы, аргументы, примеры и выводы.</p>
+        <button type="button" class="secondary" data-memory-exercise="2">Подробнее</button>
+      </article>
+      <article class="memory-action-card">
+        <span class="memory-step">УПРАЖНЕНИЕ 4</span><h3>Кто что обещал</h3>
+        <p>Удерживай точные связки: человек, задача или обещание, адресат и срок исполнения.</p>
+        <button type="button" class="secondary" data-memory-exercise="3">Подробнее</button>
+      </article>
+      <article class="memory-action-card">
+        <span class="memory-step">УПРАЖНЕНИЕ 5</span><h3>Восприятие на слух</h3>
+        <p>Слушай разговор или запись, запоминай участников, темы, факты и договорённости без опоры на текст.</p>
+        <button type="button" class="secondary" data-memory-exercise="4">Подробнее</button>
+      </article>
+      <article class="memory-action-card">
+        <span class="memory-step">УПРАЖНЕНИЕ 6</span><h3>Воспроизведение через время</h3>
+        <p>Проверяй, что осталось в памяти через паузу: сразу после занятия, позже в тот же день и на следующий день.</p>
+        <button type="button" class="secondary" data-memory-exercise="5">Подробнее</button>
+      </article>
+    </div>
+    <div class="memory-detail hidden" id="memoryExerciseDetail" aria-live="polite"></div>
+    <p class="note">Это первый каркас нового раздела. Сейчас зафиксированы шесть направлений и их назначение; интерактивные тренажёры будем добавлять по отдельности, сохраняя существующие упражнения сайта.</p>
+  </section>
+
   <section class="card" id="setup">
     <h1>Тренажёр ассоциативной памяти</h1>
     <p class="sub">Запоминай пары слов, а затем восстанавливай их по памяти. Каждая тренировка создаёт новый случайный набор.</p>
@@ -328,7 +381,7 @@ function shuffle(a) {
   for (let i=b.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; }
   return b;
 }
-function show(id) { ["setup","memorize","recall","results","chainSetup","chainMemorize","chainRecall","chainResults","vocabSetup","vocabPractice","vocabResults","poemSetup","poemStudy"].forEach(x => { if($(x)) $(x).classList.toggle("hidden", x!==id); }); }
+function show(id) { ["setup","memorize","recall","results","chainSetup","chainMemorize","chainRecall","chainResults","vocabSetup","vocabPractice","vocabResults","poemSetup","poemStudy","memoryActionHome"].forEach(x => { if($(x)) $(x).classList.toggle("hidden", x!==id); }); }
 function formatTime(s) { return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
 async function start() {
   clearInterval(timerId);
@@ -707,24 +760,42 @@ function renderPoemStanza(isReview){
   $('poemNextBtn').textContent=poemIndex>=poemStanzas.length-1?'Последний фрагмент':'Запомнил — следующий фрагмент';
 }
 function activateTab(active){
-  ["wordsTab","poemTab","chainTab","vocabTab"].forEach(id=>$(id).classList.toggle("active",id===active));
-  ["wordsTab","poemTab","chainTab","vocabTab"].forEach(id=>$(id).classList.toggle("secondary",id!==active));
+  ["wordsTab","poemTab","chainTab","vocabTab","memoryActionTab"].forEach(id=>$(id).classList.toggle("active",id===active));
+  ["wordsTab","poemTab","chainTab","vocabTab","memoryActionTab"].forEach(id=>$(id).classList.toggle("secondary",id!==active));
 }
 const LAST_EXERCISE_KEY='memoryTrainerLastExercise';
 function openExerciseTab(tab,save=true){
-  const allowed=['wordsTab','poemTab','chainTab','vocabTab'];
+  const allowed=['wordsTab','poemTab','chainTab','vocabTab','memoryActionTab'];
   if(!allowed.includes(tab))tab='wordsTab';
   if(save){try{localStorage.setItem(LAST_EXERCISE_KEY,tab);}catch(e){}}
   activateTab(tab);
   if(tab==='wordsTab')show('setup');
   else if(tab==='poemTab'){show('poemSetup');updatePoemSavedInfo();}
   else if(tab==='chainTab')show('chainSetup');
-  else{show('vocabSetup');renderVocabList();}
+  else if(tab==='vocabTab'){show('vocabSetup');renderVocabList();}
+  else show('memoryActionHome');
 }
 $("wordsTab").addEventListener("click",()=>openExerciseTab("wordsTab"));
 $("poemTab").addEventListener("click",()=>openExerciseTab("poemTab"));
 $("chainTab").addEventListener("click",()=>openExerciseTab("chainTab"));
 $("vocabTab").addEventListener("click",()=>openExerciseTab("vocabTab"));
+$("memoryActionTab").addEventListener("click",()=>openExerciseTab("memoryActionTab"));
+const MEMORY_EXERCISES=[
+  {title:"Последовательность событий",goal:"Научиться удерживать порядок событий, услышанных или прочитанных в рассказе.",practice:"Сначала короткая последовательность из 5 событий. Затем постепенно увеличиваем её до 10–15 и добавляем похожие по смыслу события.",check:"Восстановить все события и поставить их в исходном порядке."},
+  {title:"Связанные темы",goal:"Научиться объединять несколько разных тем в единую образную историю.",practice:"Получить 5–7 разрозненных тем, придумать между ними яркие связи, затем перейти к 10 и более темам.",check:"Воспроизвести все темы без подсказок и объяснить созданные связи."},
+  {title:"Дерево обсуждения",goal:"Запоминать не россыпь фактов, а структуру информации и отношения между её частями.",practice:"Изучить главную тему с несколькими ветвями: подтемами, аргументами, примерами и выводами.",check:"Восстановить структуру и правильно распределить пункты по ветвям."},
+  {title:"Кто что обещал",goal:"Точно запоминать людей, их слова, обязательства, адресатов и сроки.",practice:"Разобрать несколько коротких диалогов и договорённостей, постепенно увеличивая число участников и поручений.",check:"Соединить каждого человека с его обязательством, адресатом и сроком."},
+  {title:"Восприятие на слух",goal:"Перенести навык запоминания с чтения на живую речь и аудиозаписи.",practice:"Прослушать короткий разговор нескольких людей, затем более длинное обсуждение с несколькими темами.",check:"Ответить на вопросы о содержании, участниках, последовательности и договорённостях."},
+  {title:"Воспроизведение через время",goal:"Укреплять долговременное сохранение информации, а не только немедленное воспроизведение.",practice:"Повторно вспоминать один и тот же материал после короткой паузы, позже в тот же день и на следующий день.",check:"Сравнить полноту и точность воспроизведения в разные моменты времени."}
+];
+document.querySelectorAll("[data-memory-exercise]").forEach(button=>button.addEventListener("click",()=>{
+  const item=MEMORY_EXERCISES[Number(button.dataset.memoryExercise)];
+  if(!item)return;
+  const panel=$("memoryExerciseDetail");
+  panel.innerHTML="<h2>"+item.title+"</h2><p><strong>Цель:</strong> "+item.goal+"</p><p><strong>Как будем тренировать:</strong> "+item.practice+"</p><p><strong>Проверка:</strong> "+item.check+"</p>";
+  panel.classList.remove("hidden");
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}));
 $('poemSelect').addEventListener('change',updatePoemSelectionUI);
 $('poemStartBtn').addEventListener('click',()=>beginPoemAt(Number($('poemChapter').value),Number($('poemPercent').value)));
 $('poemResumeBtn').addEventListener('click',resumePoem);
