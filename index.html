@@ -718,7 +718,7 @@ function openExerciseTab(tab,save=true){
   activateTab(tab);
   if(tab==='wordsTab')show('setup');
   else if(tab==='poemTab'){show('poemSetup');updatePoemSavedInfo();}
-  else if(tab==='chainTab')showChain('chainSetup');
+  else if(tab==='chainTab')show('chainSetup');
   else{show('vocabSetup');renderVocabList();}
 }
 $("wordsTab").addEventListener("click",()=>openExerciseTab("wordsTab"));
