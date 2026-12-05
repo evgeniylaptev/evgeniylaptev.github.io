@@ -710,10 +710,21 @@ function activateTab(active){
   ["wordsTab","poemTab","chainTab","vocabTab"].forEach(id=>$(id).classList.toggle("active",id===active));
   ["wordsTab","poemTab","chainTab","vocabTab"].forEach(id=>$(id).classList.toggle("secondary",id!==active));
 }
-$("wordsTab").addEventListener("click",()=>{activateTab("wordsTab");show("setup");});
-$("poemTab").addEventListener("click",()=>{activateTab("poemTab");show("poemSetup");updatePoemSavedInfo();});
-$("chainTab").addEventListener("click",()=>{activateTab("chainTab");show("chainSetup");});
-$("vocabTab").addEventListener("click",()=>{activateTab("vocabTab");show("vocabSetup");renderVocabList();});
+const LAST_EXERCISE_KEY='memoryTrainerLastExercise';
+function openExerciseTab(tab,save=true){
+  const allowed=['wordsTab','poemTab','chainTab','vocabTab'];
+  if(!allowed.includes(tab))tab='wordsTab';
+  if(save){try{localStorage.setItem(LAST_EXERCISE_KEY,tab);}catch(e){}}
+  activateTab(tab);
+  if(tab==='wordsTab')show('setup');
+  else if(tab==='poemTab'){show('poemSetup');updatePoemSavedInfo();}
+  else if(tab==='chainTab')showChain('chainSetup');
+  else{show('vocabSetup');renderVocabList();}
+}
+$("wordsTab").addEventListener("click",()=>openExerciseTab("wordsTab"));
+$("poemTab").addEventListener("click",()=>openExerciseTab("poemTab"));
+$("chainTab").addEventListener("click",()=>openExerciseTab("chainTab"));
+$("vocabTab").addEventListener("click",()=>openExerciseTab("vocabTab"));
 $('poemSelect').addEventListener('change',updatePoemSelectionUI);
 $('poemStartBtn').addEventListener('click',()=>beginPoemAt(Number($('poemChapter').value),Number($('poemPercent').value)));
 $('poemResumeBtn').addEventListener('click',resumePoem);
@@ -722,6 +733,10 @@ $('poemNextBtn').addEventListener('click',()=>{if(poemIndex<poemStanzas.length-1
 $('poemBackBtn').addEventListener('click',()=>{$('poemStudy').classList.add('hidden');$('poemSetup').classList.remove('hidden');updatePoemSavedInfo();});
 populatePoemSelect();
 updatePoemSavedInfo();
+// При повторном входе возвращаем пользователя к последнему выбранному упражнению.
+let lastExercise='wordsTab';
+try{lastExercise=localStorage.getItem(LAST_EXERCISE_KEY)||'wordsTab';}catch(e){}
+openExerciseTab(lastExercise,false);
 
 </script>
 </body>
