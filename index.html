@@ -655,7 +655,7 @@ function parseChapterHTML(html){
     const lines=stanzaVIII.text.split(/\n/).map(x=>x.trim()).filter(Boolean);
     const markerIndex=lines.findIndex(x=>marker.test(x));
     if(markerIndex>=0 && !stanzaVIII.text.includes('Что их бессмертная семья')){
-      stanzaVIII.text=lines.slice(0,markerIndex+1).join('\n')+'\\n'+[
+      stanzaVIII.text=lines.slice(0,markerIndex+1).join('\n')+'\n'+[
         'Людей священные друзья;',
         'Что их бессмертная семья',
         'Неотразимыми лучами,',
