@@ -649,19 +649,19 @@ function parseChapterHTML(html){
   // Ищем строфу как по номеру, так и по уникальной строке — это устойчиво
   // к особенностям разметки римского номера и сносок в HTML Викитеки.
   const stanzaVIII=out.find(x=>x.number===8) ||
-    out.find(x=>/Что есть избранные\\s+судьб\\w*/i.test(x.text));
+    out.find(x=>/Что есть избранные\s+судьб\w*/i.test(x.text));
   if(stanzaVIII){
-    const marker=/Что есть избранные\\s+судьб\\w*/i;
-    const lines=stanzaVIII.text.split(/\\n/).map(x=>x.trim()).filter(Boolean);
+    const marker=/Что есть избранные\s+судьб\w*/i;
+    const lines=stanzaVIII.text.split(/\n/).map(x=>x.trim()).filter(Boolean);
     const markerIndex=lines.findIndex(x=>marker.test(x));
     if(markerIndex>=0 && !stanzaVIII.text.includes('Что их бессмертная семья')){
-      stanzaVIII.text=lines.slice(0,markerIndex+1).join('\\n')+'\\n'+[
+      stanzaVIII.text=lines.slice(0,markerIndex+1).join('\n')+'\\n'+[
         'Людей священные друзья;',
         'Что их бессмертная семья',
         'Неотразимыми лучами,',
         'Когда-нибудь, нас озарит',
         'И мир блаженством одарит.'
-      ].join('\\n');
+      ].join('\n');
     }
   }
   // Удаляем повторяющиеся номера и строфы-заглушки, оставляя исходный порядок.
