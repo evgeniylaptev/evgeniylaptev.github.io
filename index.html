@@ -807,6 +807,21 @@ function movePoem(delta){
 }
 $('poemPrevBtn').addEventListener('click',()=>movePoem(-1));
 $('poemNextBtn').addEventListener('click',()=>movePoem(1));
+// Перелистывание строф клавишами ← и → только в режиме изучения стихов.
+document.addEventListener('keydown',e=>{
+  if($('poemStudy').classList.contains('hidden'))return;
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const target=e.target;
+  if(target instanceof HTMLElement && (
+    target.isContentEditable ||
+    target.matches('input,textarea,select,button,[contenteditable="true"]')
+  ))return;
+  if(e.key==='ArrowLeft'){
+    if(poemIndex>0){e.preventDefault();movePoem(-1);}
+  }else if(e.key==='ArrowRight'){
+    if(poemIndex<poemStanzas.length-1){e.preventDefault();movePoem(1);}
+  }
+});
 let poemTouchStart=null;
 $('poemStanzaText').addEventListener('touchstart',e=>{
   if(e.touches.length!==1){poemTouchStart=null;return;}
