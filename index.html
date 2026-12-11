@@ -728,7 +728,7 @@ async function fetchChapter(chapter){
   for(const section of xml.querySelectorAll('span')){
     const children=Array.from(section.children);
     const title=children.find(el=>el.tagName.toLowerCase()==='div'&&/^title[2-6]$/.test(el.className||''));
-    const poem=children.find(el=>el.tagName.toLowerCase()==='div'&&(el.className||'').split(/\\s+/).includes('poem'));
+    const poem=children.find(el=>el.tagName.toLowerCase()==='div'&&(el.className||'').split(/\s+/).includes('poem'));
     if(!title||!poem)continue;
     const label=title.querySelector('p')?.textContent?.trim()||'';
     if(label.startsWith('Глава'))continue;
@@ -736,11 +736,11 @@ async function fetchChapter(chapter){
     for(const line of poem.querySelectorAll('p.v')){
       const clean=line.cloneNode(true);
       clean.querySelectorAll('a').forEach(a=>a.remove());
-      const value=(clean.textContent||'').replace(/\\u00a0/g,' ').trim();
+      const value=(clean.textContent||'').replace(/\u00a0/g,' ').trim();
       if(value)lines.push(value);
     }
-    const text=lines.join('\\n').trim();
-    if(text.length>20&&!/^[.．…\\s]+$/.test(text)){
+    const text=lines.join('\n').trim();
+    if(text.length>20&&!/^[.．…\s]+$/.test(text)){
       stanzas.push({number:stanzas.length+1,text});
     }
   }
